@@ -34,10 +34,10 @@ Who makes what:
   (`video/term.cast.json`: every byte the program printed, with its time). It plays in real time. Only the seconds
   Claude Code takes to start are cut. The swap in it is Sepolia transaction
   `0xab5f0e4fe49a509480bbf7ed01ddbc68fdbf9460fcf5eb4f52fce1b1e35160a4`. The yellow notes and the zooms are added.
-- `06-burner-page` is a browser recording of https://backend-eth.vercel.app/burner.html doing a real run, made by
+- `06-burner-page` is a browser recording of https://veil-eth.vercel.app/burner.html doing a real run, made by
   `node scripts/e2e-burner-page.js` with a test key in place of a wallet extension. The waits for blocks are cut.
   For real wallet popups, record the same page yourself with MetaMask.
-- The other site clips are recordings of https://backend-eth.vercel.app reading Sepolia live.
+- The other site clips are recordings of https://veil-eth.vercel.app reading Sepolia live.
 
 ## Recording yourself
 

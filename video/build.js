@@ -5,7 +5,7 @@ const { chromium } = require("playwright-core");
 const { spawn, execFileSync } = require("child_process");
 const http = require("http"), fs = require("fs"), path = require("path");
 
-const FPS = 30, OUT = path.join(__dirname, "out"), SITE = process.env.SITE || "https://backend-eth.vercel.app/";
+const FPS = 30, OUT = path.join(__dirname, "out"), SITE = process.env.SITE || "https://veil-eth.vercel.app/";
 const slot = (n, dur, say) => ({ comp: `slot&n=${n}&dur=${dur}&say=${encodeURIComponent(say)}` });
 // Site clips: [seconds, selectors to frame, how much of the frame they fill].
 const clips = {

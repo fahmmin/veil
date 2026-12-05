@@ -75,3 +75,25 @@ Links: https://github.com/fahmmin/veil/blob/9459883ed72d46c39b5c9a2db4b675a25e2f
 - Logo: `submission/logo.png` (512×512)
 - Cover: `submission/cover.png` (1280×720)
 - Screenshots: `submission/shot-1-live-price.png` to `shot-5-burners.png`
+
+## Technology questions
+
+**Live site:** https://veil-eth.vercel.app (the old address backend-eth.vercel.app still works)
+
+**Ethereum developer tools:** Hardhat, viem, OpenZeppelin, Sourcify. Pick "Other" for Semaphore if it is not listed.
+
+**Blockchain networks:** Ethereum Sepolia (pick "Ethereum" or "Sepolia", whichever the list has). Nothing else.
+
+**Programming languages:** Solidity, JavaScript. Also HTML and CSS if they are listed.
+
+**Web frameworks:** None. The site is plain HTML, CSS and JavaScript modules. Pick "None" or "Other".
+
+**Databases:** None. All data is read from the chain through ENS.
+
+**Design tools:** None. The pages and graphics were written by hand as HTML, CSS and SVG. (Pinterest was used for visual references only.)
+
+**Other technologies:** type each and press Enter:
+ENSIP-10 wildcard resolver, ENSv2, Uniswap v3, Semaphore v4, zero-knowledge proofs, Model Context Protocol (MCP), Claude Code, Vercel, Playwright
+
+**How AI tools were used:**
+Claude Code (Anthropic) was used as a coding assistant throughout, directed by me. The idea and scope are mine and were refined in conversation with it. It drafted the Solidity contracts, the Hardhat tests, the deploy and verify scripts, the MCP wallet tool, the web pages and the README, and it ran the deployments and test transactions on Sepolia with my test wallet. I reviewed the code, chose what to build and what to cut, and checked the results onchain and in the browser. Claude Code also built the animated parts of the demo video (title card, architecture drawing, screen-recording edits). The video's agent clip is a recording of Claude Code itself using our MCP wallet tool, which is the product being shown, not a development aid. No AI voice is used in the video. The repo's AI_ATTRIBUTION.md lists this by area.
