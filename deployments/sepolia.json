@@ -1,0 +1,11 @@
+{
+  "network": "sepolia",
+  "parent": "backend.eth",
+  "resolver": "0xb462642086474956f572bd5d9c5352f9ffe51548",
+  "owner": "0xcdadd0e1aae3a62ed588f66c33b4694ab9603cd2",
+  "agentKey": "0x1e4E86A7fFE557fE23b61E5a406a44D90acD8Fb6",
+  "agents": {
+    "research": "0xeF3419ccE1C49Ede396AFE74a4d67BB521E9426B",
+    "trade": "0x6B1245beee83e9Bbffd87e313d75C0539e9ac731"
+  }
+}
