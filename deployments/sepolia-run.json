@@ -1,0 +1,37 @@
+[
+  {
+    "step": "trade swaps 0.0005 ETH on Uniswap (allowed)",
+    "eth": "0.0005",
+    "price": "46795.802600",
+    "expectedUsdc": 23.397901,
+    "recipient": "0xcdaDd0E1aAE3A62ED588F66C33B4694aB9603cd2",
+    "ok": true,
+    "tx": "0x5c2660f6cea433ffff848d24b551ca545577ba4ef8fce4e7771984becdec039f"
+  },
+  {
+    "step": "trade tries to pay research (refused: not its purpose)",
+    "to": "research.agents.backend.eth",
+    "target": "0xeF3419ccE1C49Ede396AFE74a4d67BB521E9426B",
+    "eth": "0.0001",
+    "ok": false,
+    "refused": "TargetNotAllowed",
+    "tx": "0xea42c3f6a0c28e571dde8b47a85f49d2f28190af8b9347d765cad2ac5cb53bfd"
+  },
+  {
+    "step": "research pays trade by name (allowed)",
+    "to": "trade.agents.backend.eth",
+    "target": "0x6B1245beee83e9Bbffd87e313d75C0539e9ac731",
+    "eth": "0.0002",
+    "ok": true,
+    "tx": "0x2e7520fbcb81f1531b98192117f20b384f246b3a557169cd339851bb1c27f86d"
+  },
+  {
+    "step": "research tries to pay 0.002 ETH (refused: over its per-call limit)",
+    "to": "trade.agents.backend.eth",
+    "target": "0x6B1245beee83e9Bbffd87e313d75C0539e9ac731",
+    "eth": "0.002",
+    "ok": false,
+    "refused": "OverCallLimit",
+    "tx": "0x7f4ca134e4aab257b2c068c0346ae9b219a84fcbad592278a0a57fc6d2b03a99"
+  }
+]
