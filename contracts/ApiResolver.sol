@@ -4,6 +4,7 @@ pragma solidity ^0.8.28;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {AgentAccount} from "./AgentAccount.sol";
 
 interface IUniswapV3PoolState {
     function slot0() external view returns (uint160 sqrtPriceX96, int24, uint16, uint16, uint16, uint8, bool);
@@ -22,6 +23,7 @@ interface IDecimals {
 ///   <pair>.price.<parent>   text "price"  -> live Uniswap v3 price
 ///   <agent>.agents.<parent> addr + text   -> an AI agent's account and card (ENSIP-26 keys)
 ///   price.<parent>, agents.<parent>       text "list" -> what exists
+///   rep.<parent>            text          -> activity of every agent account, added up
 contract ApiResolver is Ownable {
     bytes4 private constant TEXT = 0x59d1d43c; // text(bytes32,string)
     bytes4 private constant ADDR = 0x3b3b57de; // addr(bytes32)
@@ -31,6 +33,7 @@ contract ApiResolver is Ownable {
 
     bytes32 private constant PRICE = keccak256("price");
     bytes32 private constant AGENTS = keccak256("agents");
+    bytes32 private constant REP = keccak256("rep");
 
     /// keccak256 of the DNS-encoded parent name, so one deployment serves exactly one parent.
     bytes32 public immutable parentHash;
@@ -60,6 +63,7 @@ contract ApiResolver is Ownable {
     error UnknownPool();
     error EmptyLabel();
     error ZeroAccount();
+    error LabelTaken();
 
     constructor(bytes memory parentDnsName, address owner_) Ownable(owner_) {
         parentHash = keccak256(parentDnsName);
@@ -90,6 +94,37 @@ contract ApiResolver is Ownable {
         if (agents[id].account == address(0)) agentLabels.push(label);
         agents[id] = Agent(account, endpoint, context);
         emit AgentSet(label, account, endpoint);
+    }
+
+    /// Deploys a limited account for an agent and gives it a name, in one transaction.
+    /// @param agentKey the key the agent signs with; it receives `gasForKey` of the ETH sent
+    /// @param targets contracts the account may call; empty means any
+    function createAgent(
+        string calldata label,
+        address agentKey,
+        uint256 maxPerCall,
+        uint256 maxPerDay,
+        address[] calldata targets,
+        uint256 gasForKey,
+        string calldata endpoint,
+        string calldata context
+    ) external payable onlyOwner returns (address account) {
+        if (bytes(label).length == 0) revert EmptyLabel();
+        bytes32 id = keccak256(bytes(label));
+        if (agents[id].account != address(0)) revert LabelTaken();
+        account = address(
+            new AgentAccount{value: msg.value - gasForKey}(owner(), address(this), id, agentKey, maxPerCall, maxPerDay, targets)
+        );
+        agentLabels.push(label);
+        agents[id] = Agent(account, endpoint, context);
+        (bool ok,) = agentKey.call{value: gasForKey}("");
+        require(ok);
+        emit AgentSet(label, account, endpoint);
+    }
+
+    /// The account registered under a label hash. Agent accounts check this before every spend.
+    function accountOf(bytes32 labelHash) external view returns (address) {
+        return agents[labelHash].account;
     }
 
     /// After this the agent's name stops resolving: that is how an agent is switched off.
@@ -166,7 +201,7 @@ contract ApiResolver is Ownable {
 
         if (route == 0) {
             if (k == keccak256("description")) return "An API served by an ENS resolver. Every endpoint is a subname.";
-            if (k == keccak256("endpoints")) return "price,agents";
+            if (k == keccak256("endpoints")) return "price,agents,rep";
             return "";
         }
         if (route == PRICE) {
@@ -187,7 +222,26 @@ contract ApiResolver is Ownable {
             if (k == keccak256("agent-context")) return a.context;
             if (k == keccak256("account")) return Strings.toHexString(a.account);
             if (k == keccak256("balance")) return Strings.toString(a.account.balance);
+            if (a.account.code.length == 0) return ""; // a plain address has no limits to report
+            AgentAccount acct = AgentAccount(payable(a.account));
+            if (k == keccak256("limit-per-call")) return Strings.toString(acct.maxPerCall());
+            if (k == keccak256("limit-per-day")) return Strings.toString(acct.maxPerDay());
+            if (k == keccak256("spent-today")) return Strings.toString(acct.spentToday());
+            if (k == keccak256("calls")) return Strings.toString(acct.calls());
+            if (k == keccak256("restricted")) return acct.restricted() ? "true" : "false";
             return "";
+        }
+        if (route == REP && leaf == 0) {
+            if (k == keccak256("agents")) return Strings.toString(agentLabels.length);
+            bool wantCalls = k == keccak256("calls");
+            if (!wantCalls && k != keccak256("volume")) return "";
+            uint256 total;
+            for (uint256 i = 0; i < agentLabels.length; i++) {
+                address account = agents[keccak256(bytes(agentLabels[i]))].account;
+                if (account.code.length == 0) continue;
+                total += wantCalls ? AgentAccount(payable(account)).calls() : AgentAccount(payable(account)).volume();
+            }
+            return Strings.toString(total);
         }
         return "";
     }

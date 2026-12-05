@@ -75,7 +75,7 @@ describe("ApiResolver", () => {
   it("lists what exists", async () => {
     expect(await text(`price.${PARENT}`, "list")).to.equal("eth-usdc,usdc-eth");
     expect(await text(`agents.${PARENT}`, "list")).to.equal("research");
-    expect(await text(PARENT, "endpoints")).to.equal("price,agents");
+    expect(await text(PARENT, "endpoints")).to.equal("price,agents,rep");
   });
 
   it("stops resolving an agent once it is removed", async () => {

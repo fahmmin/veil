@@ -29,3 +29,16 @@ contract TestPool {
         return (sqrtPriceX96, 0, 0, 0, 0, 0, true);
     }
 }
+
+/// A payable target that counts what it receives.
+contract TestTarget {
+    uint256 public received;
+
+    function pay() external payable {
+        received += msg.value;
+    }
+
+    function fail() external pure {
+        revert("target said no");
+    }
+}
