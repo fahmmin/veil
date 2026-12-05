@@ -4,6 +4,8 @@
 
 Resolving a name is the API call. One resolver contract answers for every subname of `backend.eth` and computes each answer from chain state at the moment you ask. There is no server, no database, no base URL and no API key. AI agents get a wallet that is also a name: remove the name and the wallet stops working. Traders get throwaway wallets whose track record follows them without pointing back at them.
 
+**Live:** [backend-eth.vercel.app](https://backend-eth.vercel.app) (landing page) and [backend-eth.vercel.app/live.html](https://backend-eth.vercel.app/live.html) (a page with no server that only resolves names).
+
 Live on Ethereum Sepolia. Try it from any ENS client:
 
 ```js
