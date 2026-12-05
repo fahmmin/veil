@@ -1,0 +1,11 @@
+{
+  "name": "ens-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An API where every endpoint is an ENS subname and the resolver contract is the backend.",
+  "license": "MIT",
+  "scripts": {
+    "build": "hardhat compile",
+    "test": "hardhat test"
+  }
+}
