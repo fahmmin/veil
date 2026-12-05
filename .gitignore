@@ -3,3 +3,4 @@ artifacts
 cache
 .env
 .claude
+.burner-keys.json

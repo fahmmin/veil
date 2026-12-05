@@ -1,0 +1,24 @@
+{
+  "registry": "0x068889f276ccda39f4422f984633bb121dd41b7b",
+  "joins": [],
+  "burners": [
+    {
+      "name": "b1.burners.backend.eth",
+      "account": "0xFa4C2324FeA437c6366744b58c53D925473AD3E5",
+      "key": "0x9C0E20ffeBB91fCDaE7df31f40897ddB3Af9D232",
+      "openTx": "0x754956ff04447b72a8a46454bc530aed8e36de9015d26d7bd2866c3ada3b34a8",
+      "swapTx": "0x6e4783334665e7a38ba3cfe9e7cf6b4034dc0f3723dd35c65fdb8cd04b35a5c0"
+    },
+    {
+      "name": "b2.burners.backend.eth",
+      "account": "0x8989B43A8fF639EffF1d2b9f430BdEd36002574F",
+      "key": "0xa3889B882d206f27Ce931236edC386278B18E7bC",
+      "openTx": "0x188b9b2d018309998f4006ef86a0c423b61beb78b840963b25a0b7909413a656",
+      "swapTx": "0x11c0d8fa21b60980b9d60e85f26308ba0ea901f637944e4828e0cb5483920026"
+    }
+  ],
+  "pseudonym": "0xec5c82a42363ac083a0028714e5b8e7a6b8bb92c.anon.backend.eth",
+  "wallets": "2",
+  "calls": "2",
+  "volume": "1000000000000000"
+}

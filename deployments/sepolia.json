@@ -1,11 +1,12 @@
 {
   "network": "sepolia",
   "parent": "backend.eth",
-  "resolver": "0xb462642086474956f572bd5d9c5352f9ffe51548",
+  "resolver": "0x99699eebd54435077f612938cd3dd250d2f92bc2",
+  "burners": "0x068889f276ccda39f4422f984633bb121dd41b7b",
   "owner": "0xcdadd0e1aae3a62ed588f66c33b4694ab9603cd2",
   "agentKey": "0x1e4E86A7fFE557fE23b61E5a406a44D90acD8Fb6",
   "agents": {
-    "research": "0xeF3419ccE1C49Ede396AFE74a4d67BB521E9426B",
-    "trade": "0x6B1245beee83e9Bbffd87e313d75C0539e9ac731"
+    "research": "0x55A71Bfd3cd248e7AcF548Ea3Dd204D0D29Bd816",
+    "trade": "0x87fB728C2Eb19fc1E7278A56f1F0c764F47630E2"
   }
 }
