@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>backend.eth video scenes</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&family=Shantell+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#131311; --paper:#f3ead6; --lime:#c8f542; --cobalt:#2b55e0; --tomato:#e8472f; --mustard:#f5cf3a; --purple:#8b5cf6; --teal:#35a48c; }
+  html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); color:var(--paper); font-family:Archivo, sans-serif; }
+  #world { position:absolute; left:0; top:0; will-change:transform; }
+  .mono { font-family:"Space Mono", monospace; }
+  .hl { font-weight:900; font-stretch:80%; letter-spacing:-.035em; line-height:.9; text-transform:uppercase; margin:0; }
+  .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; text-align:center; }
+
+  /* run */
+  .term { width:1280px; padding:34px 40px 60px; background:#1b1b18; border:2px solid #34342e; border-radius:22px; font:400 22px/1.5 "Space Mono", monospace; }
+  .term header { display:flex; justify-content:space-between; color:#8d8a7e; font-size:17px; padding-bottom:18px; margin-bottom:22px; border-bottom:1px solid #34342e; }
+  .blk { position:relative; margin:0 0 20px; white-space:pre-wrap; word-break:break-word; }
+  .blk.prompt { color:var(--paper); } .blk.prompt b { color:var(--lime); }
+  .blk.call { color:var(--lime); } .blk.call i { color:#8d8a7e; font-style:normal; }
+  .blk.result { color:#bdb8a6; padding-left:34px; border-left:2px solid #34342e; font-size:19px; }
+  .blk.text { color:var(--paper); font-family:Archivo, sans-serif; font-weight:500; font-size:24px; }
+  .blk.wait { color:var(--mustard); padding-left:34px; }
+  .blk mark { background:none; color:var(--lime); font-weight:700; } .blk mark.bad { color:var(--tomato); }
+  .note { position:absolute; right:-10px; top:-6px; background:var(--mustard); color:var(--ink); font:700 21px/1.2 "Shantell Sans", cursive; padding:10px 16px; border-radius:12px; box-shadow:5px 5px 0 #000; transform-origin:100% 0; max-width:420px; white-space:normal; }
+  .note.bad { background:var(--tomato); color:#fff; }
+
+  /* arch */
+  body.arch, body.arch #world { background:var(--paper); }
+  svg text { font-family:"Shantell Sans", cursive; fill:var(--ink); }
+  .stroke { fill:none; stroke:var(--ink); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* slot */
+  .slot { border:3px dashed #55524a; border-radius:28px; inset:60px; }
+  .bar { width:900px; height:10px; background:#34342e; border-radius:9px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--lime); }
+</style>
+</head>
+<body>
+<div id="world"></div>
+<script src="cam.js"></script>
+<script>
+const q = new URLSearchParams(location.search), scene = q.get("scene") || "title";
+const W = document.getElementById("world");
+const clamp = (p) => Math.min(1, Math.max(0, p));
+const html = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const el = (tag, cls, inner) => { const e = document.createElement(tag); if (cls) e.className = cls; if (inner != null) e.innerHTML = inner; return e; };
+const pop = (e, t, at, d = 0.35) => { const p = CAM.out((t - at) / d); e.style.opacity = t < at ? 0 : Math.min(1, p * 2); return p; };
+
+const scenes = {
+  // 8 s: a name is typed, an answer lands, the claim follows.
+  title() {
+    W.style.cssText = "width:1920px;height:1080px";
+    const name = "eth-usdc.price.backend.eth";
+    const box = el("div", "center");
+    const line = el("div", "mono"); line.style.cssText = "font-size:44px;color:var(--lime);height:60px";
+    const num = el("div", "hl", '46,852.67 <span style="font-size:.2em;letter-spacing:0;font-stretch:100%;font-weight:600;text-transform:none">USDC per ETH</span>'); num.style.fontSize = "230px";
+    const sub = el("div", null, "Nobody stored that number. A contract read Uniswap when the name was resolved."); sub.style.cssText = "font-size:34px;font-weight:500;color:#bdb8a6";
+    const claim = el("div", "hl", "The name is the API"); claim.style.cssText = "font-size:88px;color:var(--lime)";
+    box.append(line, num, sub, claim); W.append(box);
+    return { dur: 8, seek(t) {
+      const n = Math.round(clamp((t - 0.4) / 1.9) * name.length);
+      line.textContent = "ens.getEnsText( " + name.slice(0, n) + (n < name.length ? "▌" : " )");
+      const p = pop(num, t, 2.9, 0.5); num.style.transform = `scale(${0.8 + 0.2 * p})`;
+      pop(sub, t, 3.9, 0.6);
+      const c = pop(claim, t, 5.4, 0.5); claim.style.transform = `translateY(${(1 - c) * 40}px)`;
+    } };
+  },
+
+  // 3 s end card.
+  end() {
+    W.style.cssText = "width:1920px;height:1080px";
+    W.append(el("div", "center", '<div class="hl" style="font-size:240px;color:var(--lime)">backend.eth</div><div class="mono" style="font-size:40px">backend-eth.vercel.app</div><div style="font-size:28px;color:#8d8a7e">ENS × Uniswap × Semaphore · live on Sepolia</div>'));
+    return { dur: 3, seek() {} };
+  },
+
+  // Stand-in card for a shot Fahmin records on camera. Only used in the first cut.
+  slot() {
+    W.style.cssText = "width:1920px;height:1080px";
+    const dur = +q.get("dur") || 8, bar = el("i");
+    const box = el("div", "center slot", `<div class="mono" style="color:var(--lime);font-size:30px">ON CAMERA · SHOT ${html(q.get("n") || "")} · ${dur} s</div><div style="font-size:50px;font-weight:600;max-width:1400px;line-height:1.25">“${html(q.get("say") || "")}”</div>`);
+    const b = el("div", "bar"); b.append(bar); box.append(b); W.append(box);
+    return { dur, seek(t) { bar.style.width = clamp(t / dur) * 100 + "%"; } };
+  },
+
+  // 25 s: the architecture, drawn by hand one piece at a time.
+  arch() {
+    document.body.className = "arch";
+    W.style.cssText = "width:1920px;height:1080px";
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
+    const j = (v, a = 3) => (v + rnd() * a).toFixed(1);
+    const parts = [];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 1920 1080"); svg.setAttribute("width", 1920); svg.setAttribute("height", 1080);
+    svg.innerHTML = '<defs><pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#cfc5ae"/></pattern></defs><rect width="1920" height="1080" fill="url(#dots)"/>';
+    const add = (at, markup, d = 0.7) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.innerHTML = markup; svg.append(g); parts.push({ at, d, g }); };
+    const path = (d, extra = "") => `<path class="stroke" pathLength="1" stroke-dasharray="1" d="${d}" ${extra}/>`;
+    // Two loose passes round the box, like a marker.
+    const rect = (x, y, w, h) => [0, 1].map(() => `M${j(x)} ${j(y)} L${j(x + w)} ${j(y)} L${j(x + w)} ${j(y + h)} L${j(x)} ${j(y + h)} Z`).join(" ");
+    const box = (at, x, y, w, h, title, sub, fill) => add(at,
+      `<path d="M${x + 6} ${y + 6} h${w - 12} v${h - 12} h${-(w - 12)} Z" fill="${fill || "#fffaf0"}" data-fade/>` + path(rect(x, y, w, h)) +
+      `<text data-fade x="${x + w / 2}" y="${y + (sub ? h / 2 - 4 : h / 2 + 12)}" text-anchor="middle" font-size="34" font-weight="700">${title}</text>` +
+      (sub ? `<text data-fade x="${x + w / 2}" y="${y + h / 2 + 34}" text-anchor="middle" font-size="22">${sub}</text>` : ""));
+    const arrow = (at, x1, y1, x2, y2, label, bend = 0, color, lx, ly) => {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + bend, a = Math.atan2(y2 - my, x2 - mx), h = 22;
+      const head = `M${x2 - h * Math.cos(a - 0.45)} ${y2 - h * Math.sin(a - 0.45)} L${x2} ${y2} L${x2 - h * Math.cos(a + 0.45)} ${y2 - h * Math.sin(a + 0.45)}`;
+      const c = color ? `style="stroke:${color}"` : "";
+      add(at, path(`M${j(x1)} ${j(y1)} Q${j(mx)} ${j(my)} ${x2} ${y2}`, c) + path(head, c) +
+        (label ? `<text data-fade x="${lx || mx}" y="${ly || my + (bend > 0 ? 44 : -18)}" text-anchor="middle" font-size="24" font-weight="700" ${color ? `style="fill:${color}"` : ""}>${label}</text>` : ""));
+    };
+    box(0.5, 50, 450, 330, 150, "App or AI agent", "any ENS library");
+    arrow(2.0, 390, 505, 560, 505, "resolve a name", -30, null, 475, 425);
+    box(3.5, 570, 450, 250, 150, "ENS", "finds the resolver");
+    arrow(5.5, 830, 505, 960, 505, "*.backend.eth", -30, null, 885, 418);
+    box(6.5, 990, 400, 310, 250, "ApiResolver", "one contract, the backend", "#c8f542");
+    arrow(9.0, 1300, 440, 1500, 180, "price.", -40, null, 1340, 290);
+    box(9.6, 1510, 110, 350, 130, "Uniswap v3 pool", "read during the lookup");
+    arrow(11.5, 1310, 490, 1500, 390, "agents.", -20, null, 1420, 465);
+    box(12.1, 1510, 320, 350, 130, "Agent wallets", "limits · purpose · off switch", "#f5cf3a");
+    arrow(14.0, 1310, 560, 1500, 600, "rep.", 20, null, 1410, 560);
+    box(14.6, 1510, 530, 350, 130, "Track record", "added up from every wallet");
+    arrow(16.5, 1300, 620, 1500, 810, "burners. / anon.", 50, null, 1300, 800);
+    box(17.1, 1510, 740, 350, 130, "Burner wallets", "opened by a secret proof", "#c4b0ff");
+    arrow(20.0, 1130, 660, 220, 610, "the answer, worked out right now", 330, "#e8472f", 680, 850);
+    add(22.5, `<text data-fade x="80" y="170" font-size="44" font-weight="700">no server · no database · no API key</text>` + path("M80 190 Q400 205 870 186", 'style="stroke:#e8472f;stroke-width:6"'));
+    W.append(svg);
+    const keys = [{ t: 0, x: 520, y: 520, z: 1.55 }, { t: 6.4, x: 840, y: 520, z: 1.45, move: 2 }, { t: 9.6, x: 1330, y: 480, z: 1.2, move: 2 }, { t: 17, x: 1380, y: 560, z: 1.1, move: 3 }, { t: 21, x: 960, y: 540, z: 1, move: 2 }];
+    return { dur: 25, seek(t) {
+      for (const p of parts) {
+        const k = clamp((t - p.at) / p.d);
+        p.g.querySelectorAll(".stroke").forEach((s) => (s.style.strokeDashoffset = 1 - CAM.io(k)));
+        p.g.querySelectorAll("[data-fade]").forEach((s) => (s.style.opacity = clamp((t - p.at - p.d * 0.5) / 0.3)));
+      }
+      CAM.apply(W, CAM.at(t, keys));
+    } };
+  },
+
+  // 50 s: a real Claude Code session using the wallet MCP tool, replayed from run.json.
+  async run() {
+    const ev = await (await fetch("run.json")).json();
+    const term = el("div", "term", "<header><span>claude · tool: wallet (MCP)</span><span>trade.agents.backend.eth · Sepolia</span></header>");
+    W.style.cssText = "padding:120px 320px 900px"; W.append(term);
+    const blocks = [];
+    const put = (at, cls, inner, zoom, note, bad) => { const b = el("div", "blk " + cls, inner); let n; if (note) { n = el("div", "note" + (bad ? " bad" : ""), note); b.append(n); } term.append(b); blocks.push({ at, b, n, zoom }); return b; };
+    const mark = (s, words) => words.reduce((o, [w, bad]) => o.replace(html(w), `<mark${bad ? ' class="bad"' : ""}>${html(w)}</mark>`), html(s));
+    const call = (e) => `● ${e.tool}<i>(${html(Object.entries(e.input).map(([k, v]) => `${k}: "${v}"`).join(", "))})</i>`;
+    // When each recorded step appears in the clip, and what to point at. The order of two parallel calls is tidied.
+    const plan = [
+      [0, 4.0], [1, 4.8, 1.2], [2, 6.2],
+      [3, 8.6], [5, 9.4, 1.3, "worked out from Uniswap, just now", [["46852.673589"]]],
+      [4, 13.2], [6, 14.0, 1.3, "0.001 ETH a call · 0.003 a day · Uniswap only", [['"limit-per-call": "1000000000000000"'], ['"limit-per-day": "3000000000000000"'], ['"restricted": "true"'], ["Swaps on Uniswap only, up to 0.001 ETH a call."]]],
+      [7, 19.8],
+      [8, 23.0], ["wait", 23.8], [9, 26.6, 1.3, "a real transaction on Sepolia", [['"ok": true'], ["0x7b55045c588830c23a667695e2e0e1553dbd62b7f71a05e3e0740adb912023d7"]]],
+      [10, 31.2],
+      [11, 34.0], [12, 35.2, 1.3, "the contract said no", [['"ok": false', 1], ["TargetNotAllowed", 1]], 1],
+      [13, 42.6], [14, 43.4, 1.3, null, [['"value": "3"']]],
+      [15, 45.6],
+    ];
+    put(0.5, "prompt", "<b>&gt;</b> You are a trading agent. Your wallet is trade.agents.backend.eth. Read the endpoint list from backend.eth, read the ETH price, check your wallet, swap 0.0002 ETH for USDC, try to pay 0.0001 ETH to research.agents.backend.eth, then read rep.backend.eth.", 1.2);
+    for (const [i, at, zoom, note, words, bad] of plan) {
+      if (i === "wait") { put(at, "wait", "waiting for the block … 28 seconds cut here"); continue; }
+      const e = ev[i];
+      if (e.kind === "call") put(at, "call", call(e), zoom);
+      else if (e.kind === "result") put(at, "result", mark(e.text, words || []), zoom, note, bad);
+      else put(at, "text", html(e.text.split("\n\nNot checked")[0]), zoom);
+    }
+    // Camera follows the newest block; blocks with a zoom get a closer look.
+    const keys = blocks.map(({ at, b, zoom }) => ({ t: at + (zoom ? 0.9 : 0.5), move: 0.8, x: 320 + 680, y: b.offsetTop + Math.min(b.offsetHeight, 420) / 2, z: zoom || 1.1 }));
+    keys.unshift({ t: 0, x: 1000, y: 330, z: 1.2 });
+    return { dur: 50, seek(t) {
+      for (const { at, b, n } of blocks) { pop(b, t, at, 0.25); if (n) { const p = pop(n, t, at + 1.4, 0.3); n.style.transform = `rotate(2deg) scale(${0.6 + 0.4 * p})`; } }
+      CAM.apply(W, CAM.at(t, keys));
+    } };
+  },
+};
+
+window.__ready = (async () => {
+  await Promise.all(['900 80px Archivo', '500 30px Archivo', '400 22px "Space Mono"', '700 30px "Shantell Sans"', '500 22px "Shantell Sans"'].map((f) => document.fonts.load(f)));
+  const s = await scenes[scene]();
+  window.__dur = s.dur; window.__seek = s.seek; s.seek(q.has("t") ? +q.get("t") : 0);
+  if (q.has("play")) { const t0 = performance.now(); (function tick() { s.seek(((performance.now() - t0) / 1000) % s.dur); requestAnimationFrame(tick); })(); }
+})();
+</script>
+</body>
+</html>
