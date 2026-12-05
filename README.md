@@ -183,7 +183,7 @@ Every transaction the video shows is on Sepolia and can be opened.
 
 | In the video | What happened | Transaction |
 |---|---|---|
-| Agent run | Claude, through the wallet tool, swaps 0.0002 ETH on Uniswap | [`0x7b55045c…2023d7`](https://sepolia.etherscan.io/tx/0x7b55045c588830c23a667695e2e0e1553dbd62b7f71a05e3e0740adb912023d7) |
+| Agent run | Claude Code, through the wallet tool, swaps 0.0002 ETH on Uniswap | [`0xab5f0e4f…5160a4`](https://sepolia.etherscan.io/tx/0xab5f0e4fe49a509480bbf7ed01ddbc68fdbf9460fcf5eb4f52fce1b1e35160a4) |
 | Agent run | The same agent tries to pay another wallet. The check fails before anything is sent, with `TargetNotAllowed` | no transaction: the wallet tool dry-runs first |
 | Wallet stamps | Allowed swap from `trade.agents.backend.eth` | [`0x4e5a5130…dbeeaa`](https://sepolia.etherscan.io/tx/0x4e5a5130f960baac4a2c7ddc667bac249fa1dbf960af0b2263b027a950dbeeaa) |
 | Wallet stamps | Refused: paying someone is not its purpose | [`0x8dcc54de…5b54e1`](https://sepolia.etherscan.io/tx/0x8dcc54de9905182d523a166abe6cad2f9765ba57e90d041dbbc4f3a9ad5b54e1) |

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>backend.eth video scenes</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&family=Shantell+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
 <style>
   :root { --ink:#131311; --paper:#f3ead6; --lime:#c8f542; --cobalt:#2b55e0; --tomato:#e8472f; --mustard:#f5cf3a; --purple:#8b5cf6; --teal:#35a48c; }
   html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); color:var(--paper); font-family:Archivo, sans-serif; }
@@ -12,23 +13,16 @@
   .hl { font-weight:900; font-stretch:80%; letter-spacing:-.035em; line-height:.9; text-transform:uppercase; margin:0; }
   .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; text-align:center; }
 
-  /* run */
-  .term { width:1280px; padding:34px 40px 60px; background:#1b1b18; border:2px solid #34342e; border-radius:22px; font:400 22px/1.5 "Space Mono", monospace; }
-  .term header { display:flex; justify-content:space-between; color:#8d8a7e; font-size:17px; padding-bottom:18px; margin-bottom:22px; border-bottom:1px solid #34342e; }
-  .blk { position:relative; margin:0 0 20px; white-space:pre-wrap; word-break:break-word; }
-  .blk.prompt { color:var(--paper); } .blk.prompt b { color:var(--lime); }
-  .blk.call { color:var(--lime); } .blk.call i { color:#8d8a7e; font-style:normal; }
-  .blk.result { color:#bdb8a6; padding-left:34px; border-left:2px solid #34342e; font-size:19px; }
-  .blk.text { color:var(--paper); font-family:Archivo, sans-serif; font-weight:500; font-size:24px; }
-  .blk.wait { color:var(--mustard); padding-left:34px; }
-  .blk mark { background:none; color:var(--lime); font-weight:700; } .blk mark.bad { color:var(--tomato); }
-  .note { position:absolute; right:-10px; top:-6px; background:var(--mustard); color:var(--ink); font:700 21px/1.2 "Shantell Sans", cursive; padding:10px 16px; border-radius:12px; box-shadow:5px 5px 0 #000; transform-origin:100% 0; max-width:420px; white-space:normal; }
-  .note.bad { background:var(--tomato); color:#fff; }
-
   /* arch */
   body.arch, body.arch #world { background:var(--paper); }
   svg text { font-family:"Shantell Sans", cursive; fill:var(--ink); }
   .stroke { fill:none; stroke:var(--ink); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* term */
+  .screen { position:absolute; left:110px; top:40px; padding:22px 26px; background:#161614; border:2px solid #34342e; border-radius:18px; }
+  .tag { position:absolute; left:40px; bottom:26px; font:700 20px "Space Mono", monospace; color:var(--ink); background:var(--lime); padding:8px 14px; border-radius:10px; z-index:5; }
+  .pin { position:absolute; right:60px; bottom:90px; z-index:5; font:700 34px/1.15 "Shantell Sans", cursive; background:var(--mustard); color:var(--ink); padding:16px 24px; border-radius:16px; box-shadow:7px 7px 0 #000; max-width:560px; transform-origin:100% 100%; }
+  .pin.bad { background:var(--tomato); color:#fff; }
 
   /* slot */
   .slot { border:3px dashed #55524a; border-radius:28px; inset:60px; }
@@ -37,6 +31,7 @@
 </head>
 <body>
 <div id="world"></div>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
 <script src="cam.js"></script>
 <script>
 const q = new URLSearchParams(location.search), scene = q.get("scene") || "title";
@@ -148,41 +143,47 @@ const scenes = {
     } };
   },
 
-  // 50 s: a real Claude Code session using the wallet MCP tool, replayed from run.json.
-  async run() {
-    const ev = await (await fetch("run.json")).json();
-    const term = el("div", "term", "<header><span>claude · tool: wallet (MCP)</span><span>trade.agents.backend.eth · Sepolia</span></header>");
-    W.style.cssText = "padding:120px 320px 900px"; W.append(term);
-    const blocks = [];
-    const put = (at, cls, inner, zoom, note, bad) => { const b = el("div", "blk " + cls, inner); let n; if (note) { n = el("div", "note" + (bad ? " bad" : ""), note); b.append(n); } term.append(b); blocks.push({ at, b, n, zoom }); return b; };
-    const mark = (s, words) => words.reduce((o, [w, bad]) => o.replace(html(w), `<mark${bad ? ' class="bad"' : ""}>${html(w)}</mark>`), html(s));
-    const call = (e) => `● ${e.tool}<i>(${html(Object.entries(e.input).map(([k, v]) => `${k}: "${v}"`).join(", "))})</i>`;
-    // When each recorded step appears in the clip, and what to point at. The order of two parallel calls is tidied.
-    const plan = [
-      [0, 4.0], [1, 4.8, 1.2], [2, 6.2],
-      [3, 8.6], [5, 9.4, 1.3, "worked out from Uniswap, just now", [["46852.673589"]]],
-      [4, 13.2], [6, 14.0, 1.3, "0.001 ETH a call · 0.003 a day · Uniswap only", [['"limit-per-call": "1000000000000000"'], ['"limit-per-day": "3000000000000000"'], ['"restricted": "true"'], ["Swaps on Uniswap only, up to 0.001 ETH a call."]]],
-      [7, 19.8],
-      [8, 23.0], ["wait", 23.8], [9, 26.6, 1.3, "a real transaction on Sepolia", [['"ok": true'], ["0x7b55045c588830c23a667695e2e0e1553dbd62b7f71a05e3e0740adb912023d7"]]],
-      [10, 31.2],
-      [11, 34.0], [12, 35.2, 1.3, "the contract said no", [['"ok": false', 1], ["TargetNotAllowed", 1]], 1],
-      [13, 42.6], [14, 43.4, 1.3, null, [['"value": "3"']]],
-      [15, 45.6],
+  // A real Claude Code session, recorded byte for byte by record-term.js and played back in real time in a terminal.
+  async term() {
+    const cast = await (await fetch("term.cast.json")).json();
+    const box = el("div", "screen"); W.style.cssText = "width:1920px;height:1080px"; W.append(box);
+    const make = () => { box.innerHTML = ""; const x = new Terminal({ cols: cast.cols, rows: cast.rows, fontSize: 23, lineHeight: 1.1, fontFamily: '"Cascadia Mono", Consolas, monospace', theme: { background: "#161614", foreground: "#e9e2cf" }, cursorBlink: false, allowProposedApi: true }); x.open(box); box.style.left = (1920 - box.offsetWidth) / 2 + "px"; box.style.top = Math.max(20, (1080 - box.offsetHeight) / 2) + "px"; return x; };
+    const write = (x, data) => new Promise((r) => x.write(data, r));
+    const rowOf = (x, word) => { for (let r = x.rows - 1; r >= 0; r--) { const line = x.buffer.active.getLine(x.buffer.active.viewportY + r); if (line && line.translateToString().includes(word)) return r; } return -1; };
+    // What to look at, and when it first shows up in the recording.
+    const marks = [
+      { word: "eth-usdc.price", hold: 4, z: 1.35 },
+      { word: "limit-per-call", hold: 5, z: 1.4, note: "its limits are public records on its name" },
+      { word: "swap_eth_for_usdc", hold: 3.5, z: 1.35 },
+      { word: '"tx"', hold: 5, z: 1.4, note: "a real swap on Uniswap, Sepolia" },
+      { word: "TargetNotAllowed", hold: 6, z: 1.45, note: "the contract said no", bad: 1 },
     ];
-    put(0.5, "prompt", "<b>&gt;</b> You are a trading agent. Your wallet is trade.agents.backend.eth. Read the endpoint list from backend.eth, read the ETH price, check your wallet, swap 0.0002 ETH for USDC, try to pay 0.0001 ETH to research.agents.backend.eth, then read rep.backend.eth.", 1.2);
-    for (const [i, at, zoom, note, words, bad] of plan) {
-      if (i === "wait") { put(at, "wait", "waiting for the block … 28 seconds cut here"); continue; }
-      const e = ev[i];
-      if (e.kind === "call") put(at, "call", call(e), zoom);
-      else if (e.kind === "result") put(at, "result", mark(e.text, words || []), zoom, note, bad);
-      else put(at, "text", html(e.text.split("\n\nNot checked")[0]), zoom);
-    }
-    // Camera follows the newest block; blocks with a zoom get a closer look.
-    const keys = blocks.map(({ at, b, zoom }) => ({ t: at + (zoom ? 0.9 : 0.5), move: 0.8, x: 320 + 680, y: b.offsetTop + Math.min(b.offsetHeight, 420) / 2, z: zoom || 1.1 }));
-    keys.unshift({ t: 0, x: 1000, y: 330, z: 1.2 });
-    return { dur: 50, seek(t) {
-      for (const { at, b, n } of blocks) { pop(b, t, at, 0.25); if (n) { const p = pop(n, t, at + 1.4, 0.3); n.style.transform = `rotate(2deg) scale(${0.6 + 0.4 * p})`; } }
-      CAM.apply(W, CAM.at(t, keys));
+    let scan = make();
+    for (const [t, data] of cast.events) { await write(scan, data); for (const m of marks) if (m.at == null && rowOf(scan, m.word) >= 0) m.at = t + 0.4; }
+    marks.forEach((m, i) => { const next = marks[i + 1]; if (next && next.at != null) m.hold = Math.min(m.hold, next.at - m.at); });
+    document.body.append(el("div", "tag", "real session · real time · recorded " + cast.recorded.slice(0, 10)));
+    const pins = marks.map((m) => { if (!m.note) return null; const p = el("div", "pin" + (m.bad ? " bad" : ""), m.note); document.body.append(p); return p; });
+    let x = make(), done = 0;
+    const cell = () => { const r = box.querySelector(".xterm-screen").getBoundingClientRect(), w = W.getBoundingClientRect(); return { h: r.height / (w.width / 1920) / cast.rows }; };
+    // The clip starts when the request appears on screen; the seconds Claude Code takes to start up are cut.
+    const start = Math.max(0, (cast.events.find((e) => e[1].includes("my own test wallet")) || [0])[0] - 0.6);
+    const dur = cast.events.at(-1)[0] + 1.5 - start;
+    return { dur, async seek(t) {
+      t += start;
+      if (done && cast.events[done - 1][0] > t) { x = make(); done = 0; }
+      while (done < cast.events.length && cast.events[done][0] <= t) await write(x, cast.events[done++][1]);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      let c = { x: 960, y: 540, z: 1 };
+      marks.forEach((m, i) => {
+        const on = m.at != null && t >= m.at && t < m.at + m.hold;
+        const k = on ? Math.min(CAM.io(clamp((t - m.at) / 0.8)), CAM.io(clamp((m.at + m.hold - t) / 0.8))) : 0;
+        if (pins[i]) { pins[i].style.opacity = k; pins[i].style.transform = `rotate(-2deg) scale(${0.7 + 0.3 * k})`; }
+        if (!on) return;
+        const row = rowOf(x, m.word); if (row < 0) return;
+        const y = box.offsetTop + 22 + (row + 0.5) * cell().h;
+        c = { x: 960 + (820 - 960) * k, y: 540 + (y - 540) * k, z: 1 + (m.z - 1) * k };
+      });
+      CAM.apply(W, c);
     } };
   },
 };

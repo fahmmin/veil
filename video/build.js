@@ -14,9 +14,12 @@ const clips = {
   "02-site-lookup": { dur: 30, site: [[0, [".hero", ".price-card"], 0.9], [4.5, [".price-card"], 0.7], [12.5, [".bento .t-cobalt"], 0.8], [19, ["#endpoints"], 0.92], [30, ["#endpoints"], 0.98]] },
   "03-architecture": { comp: "arch" },
   "03-you-05": slot("05", 10, "Now give that API to an AI agent, and give the agent money."),
-  "04-agent-run": { comp: "run" },
+  "04-agent-run": { comp: "term" },
   "05-site-wallet": { dur: 15, site: [[0, ["#wallets", "#wallets + section"], 0.92], [5.5, ["#wallets + section .t-mustard"], 0.8], [9.5, [".stamps"], 0.75], [13.2, ["#wallets + section .t-tomato"], 0.8]] },
-  "06-site-burners": { dur: 30, site: [[0, ["#burners", "#burners + section"], 0.92], [6, ["#burners + section .t-purple"], 0.85], [17, ["#burners + section .t-ink"], 0.85], [25, ["#b-calls", "#b-name"], 0.8]] },
+  // The burner page doing a real run on Sepolia. The source is the browser recording that scripts/e2e-burner-page.js saves,
+  // converted to video/out/burner-page-real-run.mp4. Only the waits for blocks are cut out.
+  "06-burner-page": { cut: "burner-page-real-run.mp4", parts: [[1, 8], [23, 27], [55, 66], [93, 98], [117, 121.5]] },
+  "06-site-burners": { dur: 9, site: [[0, ["#burners + section .t-ink"], 0.85], [5.5, ["#b-calls", "#b-name"], 0.8]] },
   "07-receipts": { dur: 12, site: [[0, ["#receipts", "#receipts + section .t-teal", "#receipts + section .t-ink"], 0.92], [7.5, [".limits"], 0.9]] },
   "07-you-10": slot("10", 5, "Veil. The name is the API."),
   "08-end": { comp: "end" },
@@ -30,6 +33,13 @@ const server = http.createServer((req, res) => {
 });
 
 async function record(browser, name, clip, base) {
+  if (clip.cut) {
+    if (!fs.existsSync(path.join(OUT, clip.cut))) return console.log("skipped", name, "(no", clip.cut + ")");
+    const parts = clip.parts.map(([a, b], i) => `[0:v]trim=${a}:${b},setpts=PTS-STARTPTS[p${i}]`).join(";");
+    const graph = `${parts};${clip.parts.map((_, i) => `[p${i}]`).join("")}concat=n=${clip.parts.length}:v=1,scale=1920:1080:flags=lanczos,fps=${FPS}[v]`;
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip.cut, "-filter_complex", graph, "-map", "[v]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", name + ".mp4"], { cwd: OUT });
+    return console.log("done", name);
+  }
   // Site clips use a 1280-wide layout drawn at 1.5×, so the text is big enough to read in a video.
   const page = await browser.newPage(clip.comp ? { viewport: { width: 1920, height: 1080 } } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
   let dur = clip.dur;
@@ -73,6 +83,6 @@ async function record(browser, name, clip, base) {
   // The first cut: every clip in order, with cards where Fahmin's own shots go.
   const names = Object.keys(clips).filter((n) => fs.existsSync(path.join(OUT, n + ".mp4")));
   fs.writeFileSync(path.join(OUT, "list.txt"), names.map((n) => `file '${n}.mp4'`).join("\n"));
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-i", "list.txt", "-c", "copy", "first-cut.mp4"], { cwd: OUT });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-i", "list.txt", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-r", String(FPS), "first-cut.mp4"], { cwd: OUT });
   console.log("first-cut.mp4:", execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "first-cut.mp4"], { cwd: OUT }).toString().trim(), "s");
 })();
