@@ -18,13 +18,14 @@ const clips = {
   "05-site-wallet": { dur: 15, site: [[0, ["#wallets", "#wallets + section"], 0.92], [5.5, ["#wallets + section .t-mustard"], 0.8], [9.5, [".stamps"], 0.75], [13.2, ["#wallets + section .t-tomato"], 0.8]] },
   "06-site-burners": { dur: 30, site: [[0, ["#burners", "#burners + section"], 0.92], [6, ["#burners + section .t-purple"], 0.85], [17, ["#burners + section .t-ink"], 0.85], [25, ["#b-calls", "#b-name"], 0.8]] },
   "07-receipts": { dur: 12, site: [[0, ["#receipts", "#receipts + section .t-teal", "#receipts + section .t-ink"], 0.92], [7.5, [".limits"], 0.9]] },
-  "07-you-10": slot("10", 5, "backend.eth. The name is the API."),
+  "07-you-10": slot("10", 5, "Veil. The name is the API."),
   "08-end": { comp: "end" },
 };
 
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
-  const file = path.join(__dirname, path.basename(req.url.split("?")[0]));
+  let file = path.join(__dirname, path.basename(req.url.split("?")[0]));
+  if (!fs.existsSync(file)) file = path.join(__dirname, "../docs/assets", path.basename(file)); // the site's own graphics
   fs.readFile(file, (err, data) => (err ? res.writeHead(404).end() : res.writeHead(200, { "content-type": types[path.extname(file)] }).end(data)));
 });
 

@@ -18,7 +18,7 @@ Who makes what:
 | # | Time | Picture | Who | Words (say it your way) |
 |---|------|---------|-----|--------------------------|
 | 1 | 0:00–0:12 | You, on camera, close. | YOU | "Every API today lives on a server someone can switch off, behind a key someone can take away. What if the API was just a name, and the backend was a contract?" |
-| 2 | 0:12–0:20 | `01-title` : backend.eth title card. | CLIP + your voice | "This is backend.eth. Every endpoint is an ENS name. The resolver contract is the backend." |
+| 2 | 0:12–0:20 | `01-title` : title card. | CLIP + your voice | "This is Veil. It lives at backend.eth. Every endpoint is an ENS name. The resolver contract is the backend." |
 | 3 | 0:20–0:50 | `02-site-lookup` : the live site, the price card and the endpoint table, zoomed. | CLIP + your voice | "Ask ENS for `eth-usdc.price.backend.eth` and you get the ETH price. Nobody stored that number. The resolver read a Uniswap pool at the moment you asked. No server, no API key. Any ENS library can call it." |
 | 4 | 0:50–1:15 | `03-architecture` : the drawing builds up, one arrow at a time. | CLIP + your voice | "One wildcard resolver answers every subname. `price` reads Uniswap. `agents` reads agent wallets. `rep` adds up what they did. Nothing sits off the chain." |
 | 5 | 1:15–1:25 | You, on camera. | YOU | "Now give that API to an AI agent, and give the agent money. That is the scary part. So the agent's wallet is also a name, and the name carries its limits." |
@@ -26,7 +26,7 @@ Who makes what:
 | 7 | 2:15–2:30 | `05-site-wallet` : the wallet card and the refused-transaction stamps on the site. | CLIP + your voice | "Every limit and every refusal is public. And the off switch is the name. Remove the name and the wallet stops, while its record stays." |
 | 8 | 2:30–3:00 | `06-site-burners` : the burner section, then the pseudonym name. | CLIP + your voice | "Last part. Traders want a fresh wallet per trade but lose their history each time. Here a zero-knowledge proof opens a throwaway wallet. Nobody can link it to you or to your other wallets. But all of them add up under one pseudonym name. Two wallets, one record, no link." |
 | 9 | 3:00–3:12 | `07-receipts` : verified contracts and the transaction list. | CLIP + your voice | "Everything is on Sepolia, verified, with real transactions. What is still test-only is written in the README." |
-| 10 | 3:12–3:20 | You, on camera. Then `08-end` card. | YOU | "backend.eth. The name is the API." |
+| 10 | 3:12–3:20 | You, on camera. Then `08-end` card. | YOU | "Veil. The name is the API." |
 
 ## What each clip really shows
 

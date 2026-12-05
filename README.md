@@ -1,4 +1,6 @@
-# backend.eth
+# Veil
+
+Wallets for AI agents and traders, served from the ENS name `backend.eth`.
 
 **An API where every endpoint is an ENS name, and the resolver contract is the backend.**
 
