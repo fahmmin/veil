@@ -102,3 +102,5 @@ table.t tr.pick { cursor:pointer; } table.t tr.pick:hover td, table.t tr.sel td 
 .foot { padding:0 var(--pad) 40px; display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; font-size:13px; opacity:.7; }
 @media (max-width:900px) { .s3, .s4, .s5, .s6, .s7, .s8, .s9 { grid-column:span 12; } .top { flex-wrap:wrap; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+.s2 { grid-column:span 2; }
+@media (max-width:900px) { .s2 { grid-column:span 6; } }
