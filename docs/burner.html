@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil: open a burner wallet</title>
+<meta name="description" content="Open a throwaway trading wallet on Sepolia with a zero-knowledge proof, from your own wallet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ds.css">
+<style>
+  .steps li { align-items:flex-start; } .steps li > div { display:grid; gap:2px; } .steps small { font-weight:500; opacity:.8; }
+  .steps li[data-state=now] .tick { background:var(--paper); color:var(--ink); }
+  #log { margin:0; padding:0; list-style:none; display:grid; gap:8px; font:400 13px/1.45 var(--mono); max-height:300px; overflow:auto; }
+  #log a { color:var(--lime); } #log .bad { color:var(--tomato); }
+  .act { display:grid; gap:14px; align-content:start; }
+  .act .btn { justify-self:start; }
+  #result[hidden] { display:none; }
+  .who { font:400 13px var(--mono); word-break:break-all; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">Veil <em>on backend.eth</em></a>
+  <nav><a href="./#burners">How it works</a><a href="live.html">Live records</a></nav>
+</header>
+
+<main class="page">
+  <section class="bento">
+    <div class="card t-purple s7">
+      <div class="meta"><span>Burner wallet</span><span id="members">Group of …</span></div>
+      <h1 class="hl l">Open a wallet nobody can tell is yours</h1>
+      <ol class="checks steps" id="steps">
+        <li data-state="now"><span class="tick">1</span><div>Connect your wallet<small>Sepolia test ETH only. About 0.004 ETH is enough.</small></div></li>
+        <li data-state="wait"><span class="tick">2</span><div>Make a secret identity<small>You sign a message. The signature never leaves this page.</small></div></li>
+        <li data-state="wait"><span class="tick">3</span><div>Join the group<small>One transaction, once. It adds your identity to the crowd you hide in.</small></div></li>
+        <li data-state="wait"><span class="tick">4</span><div>Fund a fresh key<small>This page makes a new key and you send it 0.0025 ETH.</small></div></li>
+        <li data-state="wait"><span class="tick">5</span><div>Prove and open<small>The fresh key shows a proof that "someone in the group made me". It gets a wallet that can only swap on Uniswap.</small></div></li>
+        <li data-state="wait"><span class="tick">6</span><div>Trade<small>The wallet swaps 0.0005 ETH for USDC on Uniswap.</small></div></li>
+      </ol>
+    </div>
+
+    <div class="card t-ink s5 act" aria-live="polite">
+      <div class="meta"><span id="act-title">Step 1 of 6</span><span id="who-short">Not connected</span></div>
+      <h2 class="hl s" id="act-head">Connect your wallet</h2>
+      <p class="small" id="act-text">You need a browser wallet such as MetaMask, set to the Sepolia test network.</p>
+      <button class="btn light" id="go">Connect wallet</button>
+      <ul id="log"></ul>
+    </div>
+
+    <div class="card s12" id="result" hidden>
+      <div class="meta"><span>Your record, resolved from ENS just now</span><span class="stamp ok slam">Opened</span></div>
+      <p class="big-number" id="r-calls">…<small>trades under your pseudonym</small></p>
+      <dl class="ruled">
+        <div><dt>Wallet name</dt><dd class="who" id="r-name">…</dd></div>
+        <div><dt>Wallets behind the pseudonym</dt><dd id="r-wallets">…</dd></div>
+        <div><dt>Volume</dt><dd id="r-volume">…</dd></div>
+      </dl>
+      <p class="who muted" id="r-pseudonym"></p>
+      <p class="small">Open another burner from this page with the same wallet and it will count under the same pseudonym, with nothing onchain connecting the two.</p>
+    </div>
+
+    <div class="card s12">
+      <div class="meta"><span>Honest limits</span><span>Read before you rely on it</span></div>
+      <ul class="small">
+        <li><b>Funding gives this burner away.</b> Step 4 sends ETH from your connected wallet to the fresh key, which links them on the chain. A real burner would be funded some other way; we did not build one.</li>
+        <li><b>The group is small</b> and most of its members are ours, so the crowd you hide in is thin.</li>
+        <li><b>The fresh key is kept in this browser's storage</b> so a reload does not lose it. It is a test key holding test ETH. Do not send it anything of value.</li>
+        <li><b>Testnet only.</b> Nothing here is audited.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { createPublicClient, createWalletClient, custom, http, parseEther, formatEther, parseAbi, encodeFunctionData, parseEventLogs } from "https://esm.sh/viem@2.58.10";
+import { privateKeyToAccount, generatePrivateKey } from "https://esm.sh/viem@2.58.10/accounts";
+import { sepolia } from "https://esm.sh/viem@2.58.10/chains";
+
+const PARENT = "backend.eth";
+const REGISTRY = "0x068889f276ccda39f4422f984633bb121dd41b7b", REGISTRY_FROM_BLOCK = 12276400n;
+const SWAP_ROUTER = "0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E", WETH = "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14", USDC = "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238";
+const FUND = parseEther("0.0025"), DEPOSIT = parseEther("0.001"), TRADE = parseEther("0.0005");
+const registryAbi = parseAbi([
+  "struct SemaphoreProof { uint256 merkleTreeDepth; uint256 merkleTreeRoot; uint256 nullifier; uint256 message; uint256 scope; uint256[8] points; }",
+  "function join(uint256 identityCommitment)",
+  "function members() view returns (uint256)",
+  "function SCOPE() view returns (uint256)",
+  "function openBurner(SemaphoreProof proof, uint256 maxPerCall, uint256 maxPerDay) payable returns (address account, string label)",
+  "event Joined(uint256 identityCommitment)",
+  "event BurnerOpened(string label, address account, uint256 pseudonym)",
+  "error WrongScope()", "error ProofNotForSender()", "error InvalidProof()",
+]);
+const accountAbi = parseAbi([
+  "function execute(address target, uint256 value, bytes data) returns (bytes)",
+  "error NotAgent()", "error SwitchedOff()", "error TargetNotAllowed(address target)", "error OverCallLimit(uint256 value, uint256 limit)", "error OverDayLimit(uint256 wouldSpend, uint256 limit)",
+]);
+const routerAbi = parseAbi(["function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) payable returns (uint256)"]);
+
+const transport = http("https://ethereum-sepolia-rpc.publicnode.com");
+const pub = createPublicClient({ chain: sepolia, transport });
+const registry = { address: REGISTRY, abi: registryAbi };
+const $ = (id) => document.getElementById(id);
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const nextBlock = () => new Promise((r) => { const stop = pub.watchBlockNumber({ onBlockNumber: () => { stop(); r(); } }); });
+
+const state = { step: 0, wallet: null, me: null, identity: null, burnerKey: null, label: null, account: null };
+const say = (text, tx, bad) => {
+  const li = document.createElement("li"); if (bad) li.className = "bad";
+  li.textContent = text + (tx ? " " : "");
+  if (tx) { const a = document.createElement("a"); a.href = "https://sepolia.etherscan.io/tx/" + tx; a.target = "_blank"; a.rel = "noopener"; a.textContent = short(tx); li.append(a); }
+  $("log").prepend(li);
+};
+const mined = async (hash, what) => {
+  say(what + ": sent, waiting for the block", hash);
+  const receipt = await pub.waitForTransactionReceipt({ hash, confirmations: 2 });
+  if (receipt.status !== "success") throw new Error(what + " was reverted");
+  say(what + ": confirmed", hash);
+  return receipt;
+};
+// The group exactly as the chain has it. Public RPCs can serve logs a few blocks late, so wait until the count matches.
+const groupMembers = async () => {
+  for (let i = 0; i < 10; i++) {
+    const [logs, count] = await Promise.all([pub.getContractEvents({ ...registry, eventName: "Joined", fromBlock: REGISTRY_FROM_BLOCK }), pub.readContract({ ...registry, functionName: "members" })]);
+    if (BigInt(logs.length) === count) return logs.map((l) => l.args.identityCommitment);
+    await nextBlock();
+  }
+  throw new Error("The group list did not settle. Try again in a minute.");
+};
+
+const steps = [
+  { head: "Connect your wallet", button: "Connect wallet", text: "You need a browser wallet such as MetaMask, set to the Sepolia test network.",
+    async run() {
+      if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask, then reload.");
+      const [address] = await window.ethereum.request({ method: "eth_requestAccounts" });
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+      state.me = address;
+      state.wallet = createWalletClient({ account: address, chain: sepolia, transport: custom(window.ethereum) });
+      $("who-short").textContent = short(address);
+      say("Connected " + short(address) + " with " + formatEther(await pub.getBalance({ address })).slice(0, 7) + " ETH");
+    } },
+  { head: "Make a secret identity", button: "Sign to make it", text: "Your wallet will ask you to sign a message. The signature becomes a secret that only this page sees. No transaction, no gas.",
+    async run() {
+      const signature = await state.wallet.signMessage({ message: "Veil burner identity for " + PARENT + ".\nOnly sign this on a page you trust: the signature is your secret." });
+      const { Identity } = await import("https://esm.sh/@semaphore-protocol/identity@4.14.5");
+      state.identity = new Identity(signature);
+      say("Identity made. Its public half ends in …" + String(state.identity.commitment).slice(-8));
+    } },
+  { head: "Join the group", button: "Join", text: "One transaction adds your identity to the group. If you joined before, this step is skipped.",
+    async run() {
+      if ((await groupMembers()).includes(state.identity.commitment)) return say("You are already in the group.");
+      await mined(await state.wallet.writeContract({ ...registry, functionName: "join", args: [state.identity.commitment] }), "Join");
+      $("members").textContent = "Group of " + (await pub.readContract({ ...registry, functionName: "members" }));
+    } },
+  { head: "Fund a fresh key", button: "Send 0.0025 ETH", text: "This page has made a brand new key. Send it enough test ETH to open and use its wallet.",
+    async run() {
+      state.burnerKey = localStorage.getItem("veil-burner-key") || generatePrivateKey();
+      localStorage.setItem("veil-burner-key", state.burnerKey);
+      const fresh = privateKeyToAccount(state.burnerKey).address;
+      say("Fresh key " + short(fresh));
+      if ((await pub.getBalance({ address: fresh })) >= parseEther("0.002")) return say("It already has enough ETH.");
+      await mined(await state.wallet.sendTransaction({ to: fresh, value: FUND }), "Funding");
+    } },
+  { head: "Prove and open", button: "Make the proof", text: "The proof is made here in your browser and takes about ten seconds. Your wallet is not asked: the fresh key sends this one.",
+    async run() {
+      const [{ Group }, { generateProof }] = await Promise.all([import("https://esm.sh/@semaphore-protocol/group@4.14.5"), import("https://esm.sh/@semaphore-protocol/proof@4.14.5")]);
+      const fresh = createWalletClient({ account: privateKeyToAccount(state.burnerKey), chain: sepolia, transport });
+      const group = new Group(await groupMembers());
+      say("Making a zero-knowledge proof among " + group.size + " members…");
+      const p = await generateProof(state.identity, group, BigInt(fresh.account.address), await pub.readContract({ ...registry, functionName: "SCOPE" }));
+      const proof = { merkleTreeDepth: BigInt(p.merkleTreeDepth), merkleTreeRoot: BigInt(p.merkleTreeRoot), nullifier: BigInt(p.nullifier), message: BigInt(p.message), scope: BigInt(p.scope), points: p.points.map(BigInt) };
+      say("Proof made. It says a member opened this, not which one.");
+      const receipt = await mined(await fresh.writeContract({ ...registry, functionName: "openBurner", args: [proof, parseEther("0.001"), parseEther("0.003")], value: DEPOSIT }), "Open burner");
+      const opened = parseEventLogs({ abi: registryAbi, logs: receipt.logs, eventName: "BurnerOpened" })[0].args;
+      state.label = opened.label; state.account = opened.account;
+      say("Wallet " + opened.label + ".burners." + PARENT + " is open at " + short(opened.account));
+      await showRecord();
+    } },
+  { head: "Trade", button: "Swap 0.0005 ETH", text: "The fresh key asks its wallet to swap on Uniswap, at the price served by eth-usdc.price.backend.eth.",
+    async run() {
+      const fresh = createWalletClient({ account: privateKeyToAccount(state.burnerKey), chain: sepolia, transport });
+      const price = await pub.getEnsText({ name: "eth-usdc.price." + PARENT, key: "price" });
+      const quoted = (TRADE * BigInt(Math.round(Number(price) * 1e6))) / 10n ** 18n; // USDC has 6 decimals
+      const data = encodeFunctionData({ abi: routerAbi, functionName: "exactInputSingle", args: [{ tokenIn: WETH, tokenOut: USDC, fee: 500, recipient: fresh.account.address, amountIn: TRADE, amountOutMinimum: (quoted * 97n) / 100n, sqrtPriceLimitX96: 0n }] });
+      say("Price by name: " + price + " USDC per ETH");
+      await mined(await fresh.writeContract({ address: state.account, abi: accountAbi, functionName: "execute", args: [SWAP_ROUTER, TRADE, data] }), "Swap");
+      localStorage.removeItem("veil-burner-key"); // the next burner gets a new key
+      await showRecord();
+    } },
+];
+
+async function showRecord() {
+  const name = state.label + ".burners." + PARENT;
+  const text = (n, key) => pub.getEnsText({ name: n, key });
+  const pseudonym = (await text(name, "pseudonym")) + ".anon." + PARENT;
+  const [wallets, calls, volume] = await Promise.all(["wallets", "calls", "volume"].map((k) => text(pseudonym, k)));
+  $("r-name").textContent = name; $("r-pseudonym").textContent = pseudonym;
+  $("r-calls").firstChild.textContent = calls; $("r-wallets").textContent = wallets; $("r-volume").textContent = formatEther(BigInt(volume)) + " ETH";
+  $("result").hidden = false;
+}
+
+function render() {
+  const s = steps[state.step];
+  [...$("steps").children].forEach((li, i) => (li.dataset.state = i < state.step ? "ok" : i === state.step ? "now" : "wait"));
+  if (!s) { $("act-title").textContent = "Done"; $("act-head").textContent = "That wallet has a record now"; $("act-text").textContent = "Reload the page to open another burner. Use the same wallet and it will count under the same pseudonym."; $("go").hidden = true; return; }
+  $("act-title").textContent = "Step " + (state.step + 1) + " of " + steps.length; $("act-head").textContent = s.head; $("act-text").textContent = s.text; $("go").textContent = s.button;
+}
+
+$("go").addEventListener("click", async () => {
+  const button = $("go"); button.disabled = true;
+  try { await steps[state.step].run(); state.step++; }
+  catch (e) { say(e.shortMessage || e.message || String(e), null, true); }
+  button.disabled = false; render();
+});
+pub.readContract({ ...registry, functionName: "members" }).then((n) => ($("members").textContent = "Group of " + n)).catch(() => {});
+render();
+</script>
+</body>
+</html>

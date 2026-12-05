@@ -1,0 +1,1 @@
+{ "mcpServers": { "wallet": { "command": "node", "args": ["agent/mcp.js"], "env": { "AGENT_NAME": "trade.agents.backend.eth", "AGENT_KEY": "${AGENT_KEY}" } } } }

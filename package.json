@@ -9,6 +9,7 @@
     "test": "hardhat test"
   },
   "devDependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.18",
     "@nomicfoundation/hardhat-toolbox-viem": "^4.1.2",
     "hardhat": "^2.30.0",
     "playwright-core": "^1.65.2"

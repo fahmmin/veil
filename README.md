@@ -6,7 +6,7 @@ Wallets for AI agents and traders, served from the ENS name `backend.eth`.
 
 Resolving a name is the API call. One resolver contract answers for every subname of `backend.eth` and computes each answer from chain state at the moment you ask. There is no server, no database, no base URL and no API key. AI agents get a wallet that is also a name: remove the name and the wallet stops working. Traders get throwaway wallets whose track record follows them without pointing back at them.
 
-**Live:** [backend-eth.vercel.app](https://backend-eth.vercel.app) (landing page) and [backend-eth.vercel.app/live.html](https://backend-eth.vercel.app/live.html) (a page with no server that only resolves names).
+**Live:** [backend-eth.vercel.app](https://backend-eth.vercel.app) (landing page), [backend-eth.vercel.app/burner.html](https://backend-eth.vercel.app/burner.html) (open a burner wallet with your own wallet) and [backend-eth.vercel.app/live.html](https://backend-eth.vercel.app/live.html) (a page with no server that only resolves names).
 
 Live on Ethereum Sepolia. Try it from any ENS client:
 
@@ -177,13 +177,32 @@ Give an AI agent the wallet (Claude Code, Claude Desktop or any MCP client):
 
 Deploy your own under another name: copy `.env.example` to `.env`, then run `scripts/deploy.js` and `scripts/register-name.js` with `--network sepolia`.
 
+## Transactions in the demo video
+
+Every transaction the video shows is on Sepolia and can be opened.
+
+| In the video | What happened | Transaction |
+|---|---|---|
+| Agent run | Claude, through the wallet tool, swaps 0.0002 ETH on Uniswap | [`0x7b55045c…2023d7`](https://sepolia.etherscan.io/tx/0x7b55045c588830c23a667695e2e0e1553dbd62b7f71a05e3e0740adb912023d7) |
+| Agent run | The same agent tries to pay another wallet. The check fails before anything is sent, with `TargetNotAllowed` | no transaction: the wallet tool dry-runs first |
+| Wallet stamps | Allowed swap from `trade.agents.backend.eth` | [`0x4e5a5130…dbeeaa`](https://sepolia.etherscan.io/tx/0x4e5a5130f960baac4a2c7ddc667bac249fa1dbf960af0b2263b027a950dbeeaa) |
+| Wallet stamps | Refused: paying someone is not its purpose | [`0x8dcc54de…5b54e1`](https://sepolia.etherscan.io/tx/0x8dcc54de9905182d523a166abe6cad2f9765ba57e90d041dbbc4f3a9ad5b54e1) |
+| Wallet stamps | Allowed: pay another agent by name | [`0xebeea764…68b6cd`](https://sepolia.etherscan.io/tx/0xebeea764a2807b39a506f10a9d9fc6de96e78b9cd8c8ff8c07f0893ac168b6cd) |
+| Wallet stamps | Refused: over its per-call limit | [`0xc92a4307…327207`](https://sepolia.etherscan.io/tx/0xc92a4307e1c880095fc3b1464bfa2de0a259f1c948282e212ca0075ddd327207) |
+| Burner page | Join the group from the browser | [`0x6350c85e…db8db5`](https://sepolia.etherscan.io/tx/0x6350c85ecbe566e2802a97ef7483e1f798621cbe5e2d4ead4c25d3df34db8db5) |
+| Burner page | Fund the fresh key | [`0xa1c90de3…da683c`](https://sepolia.etherscan.io/tx/0xa1c90de343841f3b15f2ac7b23ff0353976d9d08339bf82bf3e09c69e2da683c) |
+| Burner page | Open `b3.burners.backend.eth` with a proof made in the browser | [`0x7439f699…0443a4`](https://sepolia.etherscan.io/tx/0x7439f69921d1dd0be0731564d224b45432b9ea47b2b1cf6c80633f44710443a4) |
+| Burner page | That burner swaps 0.0005 ETH on Uniswap | [`0x51018982…5edc00`](https://sepolia.etherscan.io/tx/0x51018982310b0a065b72a51afd11d63c0beee206f504316e58b4237c615edc00) |
+
+The burner page rows come from `node scripts/e2e-burner-page.js`, which drives the real page in a browser with a test key in place of a wallet extension.
+
 ## Honest limits
 
 - **Testnet only.** Sepolia's WETH/USDC pools are thin and priced far from the market, so the price endpoint shows about 46,800 USDC per ETH. The maths is right; the pool is a test pool.
 - **Spot price, not an oracle.** `slot0` can be moved inside one block. Fine for a demo and for display, not for settling money. A TWAP from `observe()` is the upgrade.
 - **Limits count ETH only.** The wallet caps ETH sent per call and per day. It does not cap ERC-20 amounts, so token contracts must not be added as allowed targets.
 - **Reputation is activity, not quality.** `rep` and the pseudonym record add up calls and volume. They say how much, not how well.
-- **A small crowd hides little.** The demo group has four identities and we created all four. Privacy here is only as good as the number of independent people in the group.
+- **A small crowd hides little.** The demo group has five identities and we created all of them. Privacy here is only as good as the number of independent people in the group.
 - **Funding can give a burner away.** In the recorded run the fresh keys were funded from our agent key, which is visibly ours. A real user must fund a burner key from somewhere that does not point at them, such as an exchange withdrawal or a relayer. We built neither.
 - **Joining is open.** One person can join with several identities and get several pseudonyms. A pseudonym proves a consistent history, not a unique human.
 - **The proof check is tested live, not locally.** Unit tests replace Semaphore with a stand-in and cover our logic around it; the real verifier is exercised by the Sepolia run above.
