@@ -117,7 +117,8 @@ flowchart LR
 | Agent wallet | [contracts/AgentAccount.sol](contracts/AgentAccount.sol) | Holds ETH; the agent key can only `execute` inside the name, purpose and limit checks |
 | Burner registry | [contracts/BurnerRegistry.sol](contracts/BurnerRegistry.sol) | Semaphore group, proof-gated wallet opening, records per pseudonym |
 | Agent tool | [agent/mcp.js](agent/mcp.js), [agent/wallet.js](agent/wallet.js) | MCP server with `call`, `wallet_status`, `pay`, `swap_eth_for_usdc` |
-| Demo page | [docs/index.html](docs/index.html) | One static file that only resolves names |
+| Landing page | [docs/index.html](docs/index.html) | Explains the project; every "live" number on it is an ENS lookup |
+| Live page | [docs/live.html](docs/live.html) | One static file that only resolves names |
 
 ## Deployed on Sepolia
 
@@ -192,5 +193,6 @@ Deploy your own under another name: copy `.env.example` to `.env`, then run `scr
 - **The idea** (one main identity with linked, limited agent wallets) was explored before the event in a private prototype on other chains. It had no ENS code, no resolver and no contracts.
 - **No file in this repository comes from that prototype.** Every line here was written during the event.
 - Third-party libraries (Hardhat, viem, OpenZeppelin, Semaphore, the MCP SDK) are used as published.
+- **The visual style** (dark poster, bento cards, rubber stamps) follows an earlier project by the same author. The stylesheet and pages here were written new for this repo; the design notes are in [design/](design/).
 
 AI assistance is listed in [AI_ATTRIBUTION.md](AI_ATTRIBUTION.md).

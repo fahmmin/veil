@@ -4,3 +4,5 @@ cache
 .env
 .claude
 .burner-keys.json
+docs/app
+design/references

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>backend.eth: an API served by ENS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0c0c0e; --ink:#f4f1ea; --dim:#8d8a84; --lime:#c8f542; --purple:#8b5cf6; --orange:#ff6b35; --blue:#3d7bff; --pink:#ff7ac6; --card:#17171b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:500 16px/1.45 Archivo, system-ui, sans-serif; min-height:100vh; padding:28px clamp(16px,4vw,56px) 64px; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.16; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .mono { font-family:"Space Mono", ui-monospace, monospace; }
+  header { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:28px; }
+  h1 { font-weight:900; font-size:clamp(44px,9vw,128px); line-height:.86; letter-spacing:-.045em; text-transform:uppercase; overflow-wrap:anywhere; }
+  h1 em { font-style:normal; color:var(--lime); }
+  .pitch { max-width:30ch; font-size:clamp(17px,1.6vw,22px); font-weight:800; line-height:1.2; }
+  .pitch small { display:block; margin-top:10px; font:400 13px/1.5 "Space Mono", monospace; color:var(--dim); }
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:14px; }
+  .card { border-radius:28px; padding:24px; background:var(--card); grid-column:span 4; min-width:0; position:relative; overflow:hidden; }
+  .card h2 { font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:14px; }
+  .name { font:700 13px/1.4 "Space Mono", monospace; overflow-wrap:anywhere; opacity:.8; }
+  .lime { background:var(--lime); color:#101200; grid-column:span 7; }
+  .purple { background:var(--purple); color:#fff; grid-column:span 5; }
+  .pink { background:var(--pink); color:#2a0018; }
+  .orange { background:var(--orange); color:#1d0700; }
+  .blue { background:var(--blue); color:#fff; }
+  .big { font-weight:900; font-size:clamp(48px,8.4vw,120px); line-height:.9; letter-spacing:-.04em; font-variant-numeric:tabular-nums; margin:10px 0 8px; }
+  .big small { display:block; font-size:.2em; letter-spacing:0; font-weight:800; margin-top:.5em; }
+  .rows { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; font-size:14px; align-items:baseline; }
+  .rows dt { font-weight:800; opacity:.72; }
+  .rows dd { font-family:"Space Mono", monospace; font-size:13px; overflow-wrap:anywhere; text-align:right; }
+  .pill { display:inline-block; border:2px solid currentColor; border-radius:99px; padding:2px 10px; font:700 11px "Space Mono", monospace; text-transform:uppercase; }
+  .title { font-weight:900; font-size:34px; letter-spacing:-.03em; text-transform:uppercase; line-height:1; margin:4px 0 8px; }
+  .bar { height:12px; border-radius:99px; background:rgba(0,0,0,.25); margin:14px 0 4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:currentColor; border-radius:99px; transition:width .4s; }
+  form { display:grid; gap:10px; }
+  label { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+  input { width:100%; margin-top:4px; border:0; border-radius:14px; padding:12px 14px; font:700 14px "Space Mono", monospace; background:rgba(0,0,0,.28); color:inherit; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline:3px solid var(--lime); outline-offset:2px; }
+  button { cursor:pointer; border:0; border-radius:14px; padding:12px 16px; font:900 15px Archivo, sans-serif; text-transform:uppercase; background:#101014; color:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { padding:6px 10px; font:700 11px "Space Mono", monospace; text-transform:none; background:rgba(0,0,0,.28); border-radius:99px; }
+  output { display:block; min-height:3.2em; padding:12px 14px; border-radius:14px; background:#101014; color:var(--lime); font:700 14px/1.5 "Space Mono", monospace; overflow-wrap:anywhere; }
+  pre { font:400 13px/1.6 "Space Mono", monospace; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  pre b { color:var(--lime); font-weight:700; }
+  .wide { grid-column:span 8; }
+  a { color:inherit; }
+  footer { margin-top:28px; color:var(--dim); font:400 13px/1.6 "Space Mono", monospace; }
+  @media (max-width:900px) { .card, .lime, .purple, .wide { grid-column:span 12; } }
+  @media (prefers-reduced-motion:reduce) { .bar i { transition:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="parent"></h1>
+  <p class="pitch">An API where every endpoint is an ENS name, and the resolver contract is the backend.
+    <small>This page has no server. Everything below is an ENS lookup on Sepolia, answered live by one contract.</small></p>
+</header>
+
+<main class="grid" id="grid">
+  <section class="card lime" aria-live="polite">
+    <h2>GET price</h2>
+    <div class="name" id="price-name"></div>
+    <div class="big" id="price">…</div>
+    <div class="name" id="price-meta">resolving</div>
+  </section>
+
+  <section class="card purple">
+    <h2>Call any endpoint</h2>
+    <form id="try">
+      <label>Name <input id="try-name" autocomplete="off" spellcheck="false"></label>
+      <label>Key <input id="try-key" autocomplete="off" spellcheck="false" value="price"></label>
+      <div class="chips" id="chips"></div>
+      <button>Resolve</button>
+      <output id="try-out" aria-live="polite"></output>
+    </form>
+  </section>
+
+  <section class="card pink" aria-live="polite">
+    <h2>Reputation, added up</h2>
+    <div class="name" id="rep-name"></div>
+    <div class="big" id="rep-calls">…</div>
+    <dl class="rows"><dt>Agent wallets</dt><dd id="rep-agents">…</dd><dt>Volume</dt><dd id="rep-volume">…</dd></dl>
+  </section>
+
+  <section class="card wide" id="burners" aria-live="polite">
+    <h2>Throwaway trading wallets</h2>
+    <p style="max-width:62ch;margin-bottom:14px">Each was opened by a fresh key with a zero-knowledge proof: "someone in a group of <b id="members">…</b> made me". The proof does not say who. Their records add up under a pseudonym, not under a name.</p>
+    <div class="name" id="anon-name"></div>
+    <div class="big" id="anon-calls" style="font-size:clamp(40px,6vw,84px);color:var(--lime)">…</div>
+    <dl class="rows" id="burner-rows"></dl>
+  </section>
+
+  <section class="card">
+    <h2>The whole client</h2>
+<pre>import { createPublicClient, http } from "viem"
+import { sepolia } from "viem/chains"
+
+const ens = createPublicClient({ chain: sepolia, transport: http() })
+await ens.getEnsText({ name: <b id="code-name"></b>, key: <b>"price"</b> })
+// no base URL, no API key, no contract address: the name is the endpoint</pre>
+  </section>
+</main>
+
+<footer id="footer"></footer>
+
+<script type="module">
+import { createPublicClient, http, formatEther } from "https://esm.sh/viem@2.58.10";
+import { sepolia } from "https://esm.sh/viem@2.58.10/chains";
+
+const parent = new URLSearchParams(location.search).get("name") || "backend.eth";
+const rpc = new URLSearchParams(location.search).get("rpc") || "https://ethereum-sepolia-rpc.publicnode.com";
+const ens = createPublicClient({ chain: sepolia, transport: http(rpc, { batch: true }) });
+const text = (name, key) => ens.getEnsText({ name, key });
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const eth = (wei) => `${formatEther(BigInt(wei || 0))} ETH`;
+
+const [label, ...rest] = parent.split(".");
+$("parent").append(label, el("em", {}, "." + rest.join(".")));
+document.title = `${parent}: an API served by ENS`;
+$("code-name").textContent = `"eth-usdc.price.${parent}"`;
+$("rep-name").textContent = `rep.${parent}`;
+$("try-name").value = `eth-usdc.price.${parent}`;
+
+// ---- Try it: any name, any key
+for (const [name, key] of [[parent, "endpoints"], [`price.${parent}`, "list"], [`usdc-eth.price.${parent}`, "price"], [`agents.${parent}`, "list"], [`trade.agents.${parent}`, "addr"], [`rep.${parent}`, "calls"], [`b1.burners.${parent}`, "pseudonym"]]) {
+  $("chips").append(el("button", { type: "button", textContent: `${name.replace("." + parent, "") === parent ? "(root)" : name.replace("." + parent, "")} · ${key}`, onclick: () => { $("try-name").value = name; $("try-key").value = key; $("try").requestSubmit(); } }));
+}
+$("try").onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $("try-name").value.trim(), key = $("try-key").value.trim();
+  $("try-out").textContent = "resolving…";
+  try {
+    const value = key === "addr" ? await ens.getEnsAddress({ name }) : await text(name, key);
+    $("try-out").textContent = value ?? "(no answer: this name or key does not exist)";
+  } catch (err) { $("try-out").textContent = err.shortMessage || err.message; }
+};
+
+// ---- Agent cards, discovered from agents.<parent>
+const colors = ["orange", "blue", "pink", "purple"];
+const cards = new Map();
+function agentCard(agent, i) {
+  const name = `${agent}.agents.${parent}`;
+  const f = { context: el("p"), pill: el("span", { className: "pill" }), bar: el("i"), spent: el("div", { className: "name" }), balance: el("dd"), perCall: el("dd"), calls: el("dd"), account: el("dd") };
+  const card = el("section", { className: `card ${colors[i % colors.length]}` },
+    el("h2", {}, "Agent wallet"), el("div", { className: "name" }, name), el("div", { className: "title" }, agent), f.pill, f.context,
+    el("div", { className: "bar" }, f.bar), f.spent,
+    el("dl", { className: "rows", style: "margin-top:12px" }, el("dt", {}, "Balance"), f.balance, el("dt", {}, "Per call"), f.perCall, el("dt", {}, "Calls"), f.calls, el("dt", {}, "Account"), f.account));
+  $("grid").insertBefore(card, $("burners"));
+  return { name, f, card };
+}
+async function refreshAgents() {
+  const list = ((await text(`agents.${parent}`, "list")) || "").split(",").filter(Boolean);
+  for (const [agent, c] of cards) if (!list.includes(agent)) { c.card.remove(); cards.delete(agent); } // name removed = wallet off
+  await Promise.all(list.map(async (agent, i) => {
+    if (!cards.has(agent)) cards.set(agent, agentCard(agent, i));
+    const { name, f } = cards.get(agent);
+    const [context, restricted, balance, perCall, perDay, spent, calls, account] = await Promise.all([
+      ...["agent-context", "restricted", "balance", "limit-per-call", "limit-per-day", "spent-today", "calls"].map((k) => text(name, k)), ens.getEnsAddress({ name })]);
+    f.context.textContent = context || "";
+    f.pill.textContent = restricted === "true" ? "only its allowed contracts" : "any target";
+    f.bar.style.width = `${perDay > 0 ? Math.min(100, (Number(spent) / Number(perDay)) * 100) : 0}%`;
+    f.spent.textContent = `${eth(spent)} of ${eth(perDay)} spent today`;
+    f.balance.textContent = eth(balance); f.perCall.textContent = eth(perCall); f.calls.textContent = calls ?? "0";
+    f.account.replaceChildren(el("a", { href: `https://sepolia.etherscan.io/address/${account}`, target: "_blank", rel: "noopener", textContent: `${account.slice(0, 8)}…${account.slice(-6)}` }));
+  }));
+}
+
+// ---- Burners, discovered from burners.<parent>; their shared record from <pseudonym>.anon.<parent>
+async function refreshBurners() {
+  const list = ((await text(`burners.${parent}`, "list")) || "").split(",").filter(Boolean);
+  $("members").textContent = (await text(`burners.${parent}`, "members")) ?? "0";
+  if (!list.length) { $("anon-calls").textContent = "none yet"; return; }
+  const info = await Promise.all(list.map(async (b) => [b, ...(await Promise.all(["pseudonym", "calls", "balance"].map((k) => text(`${b}.burners.${parent}`, k))))]));
+  const anon = `${info[0][1]}.anon.${parent}`; // shows the first pseudonym's record
+  const [wallets, calls, volume] = await Promise.all(["wallets", "calls", "volume"].map((k) => text(anon, k)));
+  $("anon-name").textContent = anon;
+  $("anon-calls").replaceChildren(`${calls} trades`, el("small", {}, `${eth(volume)} across ${wallets} wallets, one pseudonym`));
+  $("burner-rows").replaceChildren(...info.flatMap(([b, pseudonym, n, balance]) => [el("dt", {}, `${b}.burners.${parent}`), el("dd", {}, `trades ${n} | ${eth(balance)} left | ${pseudonym.slice(0, 10)}...`)]));
+}
+
+// ---- Price and reputation
+let feed;
+async function refresh() {
+  try {
+    feed ??= ((await text(`price.${parent}`, "list")) || "").split(",")[0];
+    const name = `${feed}.price.${parent}`;
+    $("price-name").textContent = name;
+    const [price, block, calls, agents, volume] = await Promise.all([text(name, "price"), text(name, "block"), text(`rep.${parent}`, "calls"), text(`rep.${parent}`, "agents"), text(`rep.${parent}`, "volume")]);
+    const [base, quote] = feed.toUpperCase().split("-");
+    $("price").replaceChildren(Number(price).toLocaleString("en-US", { maximumFractionDigits: 2 }), el("small", {}, `${quote} per ${base}`));
+    $("price-meta").textContent = `computed from the Uniswap v3 pool at block ${block} · Sepolia test pool, not a market price`;
+    $("rep-calls").replaceChildren(calls ?? "0", el("small", {}, "calls"));
+    $("rep-agents").textContent = agents ?? "0"; $("rep-volume").textContent = eth(volume);
+    await Promise.all([refreshAgents(), refreshBurners()]);
+    $("footer").textContent = `Last resolved ${new Date().toLocaleTimeString()} · refreshes every 15 s · try another parent with ?name=yours.eth`;
+  } catch (err) { $("footer").textContent = `Could not resolve ${parent}: ${err.shortMessage || err.message}`; }
+}
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>
