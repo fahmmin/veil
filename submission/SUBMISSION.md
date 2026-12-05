@@ -51,7 +51,7 @@ Everything runs on Ethereum Sepolia with verified contracts and real transaction
 ENS is the product, not an add-on. Every API endpoint, agent wallet and pseudonym is an ENS name answered by one ENSIP-10 wildcard resolver that computes records from chain state. Names carry an agent's limits as text records, and removing a name switches its wallet off.
 
 **Line of code:** `contracts/ApiResolver.sol` line 164, `function resolve(bytes calldata name, bytes calldata data)`.
-The link needs the public GitHub address: `https://github.com/<owner>/<repo>/blob/main/contracts/ApiResolver.sol#L164`
+Link: https://github.com/fahmmin/veil/blob/9459883ed72d46c39b5c9a2db4b675a25e2fcc1f/contracts/ApiResolver.sol#L164
 
 **Ease of use (1 to 10):** your call. Suggested: 7. It worked on the first try through viem, but we had to read the v2 registrar's ABI from verified source.
 
@@ -64,6 +64,7 @@ The v2 ETHRegistrar takes the resolver at registration, so one transaction after
 A Uniswap v3 pool is read inside an ENS lookup to serve a live price by name, and our agent and burner wallets are contract wallets whose only allowed target is SwapRouter02. An AI agent swaps through it with onchain limits.
 
 **Line of code:** `contracts/ApiResolver.sol` line 294 (`slot0` read) and `agent/wallet.js` line 76 (`exactInputSingle`).
+Links: https://github.com/fahmmin/veil/blob/9459883ed72d46c39b5c9a2db4b675a25e2fcc1f/contracts/ApiResolver.sol#L294 and https://github.com/fahmmin/veil/blob/9459883ed72d46c39b5c9a2db4b675a25e2fcc1f/agent/wallet.js#L76
 
 **Ease of use:** your call. Suggested: 7.
 
