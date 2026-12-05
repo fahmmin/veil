@@ -34,7 +34,7 @@ describe("ApiResolver", () => {
     const weth = await hre.viem.deployContract("TestToken", [18]);
     // token0 = USDC, token1 = WETH, 1 ETH = 2500 USDC: raw token1/token0 = 1e18 / 2500e6 = 4e8, sqrt = 2e4
     pool = await hre.viem.deployContract("TestPool", [usdc.address, weth.address, 20000n * Q96]);
-    resolver = await hre.viem.deployContract("ApiResolver", [dns(PARENT), owner.account.address]);
+    resolver = await hre.viem.deployContract("ApiResolver", [dns(PARENT), owner.account.address, "0x0000000000000000000000000000000000000000"]);
     await resolver.write.setFeed(["eth-usdc", pool.address, false]);
     await resolver.write.setFeed(["usdc-eth", pool.address, true]);
     await resolver.write.setAgent(["research", AGENT, "https://example.org/mcp", "Buys market data"]);
@@ -75,7 +75,7 @@ describe("ApiResolver", () => {
   it("lists what exists", async () => {
     expect(await text(`price.${PARENT}`, "list")).to.equal("eth-usdc,usdc-eth");
     expect(await text(`agents.${PARENT}`, "list")).to.equal("research");
-    expect(await text(PARENT, "endpoints")).to.equal("price,agents,rep");
+    expect(await text(PARENT, "endpoints")).to.equal("price,agents,rep,burners,anon");
   });
 
   it("stops resolving an agent once it is removed", async () => {

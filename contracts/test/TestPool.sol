@@ -42,3 +42,30 @@ contract TestTarget {
         revert("target said no");
     }
 }
+
+/// Stands in for Semaphore in unit tests: accepts a proof unless its first point is zero.
+/// The real verifier is exercised on Sepolia by scripts/burner-run.js.
+contract TestSemaphore {
+    struct Proof {
+        uint256 merkleTreeDepth;
+        uint256 merkleTreeRoot;
+        uint256 nullifier;
+        uint256 message;
+        uint256 scope;
+        uint256[8] points;
+    }
+
+    uint256 public added;
+
+    function createGroup() external pure returns (uint256) {
+        return 7;
+    }
+
+    function addMember(uint256, uint256) external {
+        added += 1;
+    }
+
+    function verifyProof(uint256, Proof calldata proof) external pure returns (bool) {
+        return proof.points[0] != 0;
+    }
+}

@@ -5,6 +5,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {AgentAccount} from "./AgentAccount.sol";
+import {BurnerRegistry} from "./BurnerRegistry.sol";
 
 interface IUniswapV3PoolState {
     function slot0() external view returns (uint160 sqrtPriceX96, int24, uint16, uint16, uint16, uint8, bool);
@@ -24,6 +25,8 @@ interface IDecimals {
 ///   <agent>.agents.<parent> addr + text   -> an AI agent's account and card (ENSIP-26 keys)
 ///   price.<parent>, agents.<parent>       text "list" -> what exists
 ///   rep.<parent>            text          -> activity of every agent account, added up
+///   <b1>.burners.<parent>   addr + text   -> a throwaway trading wallet and its pseudonym
+///   <pseudonym>.anon.<parent> text        -> the record of all wallets behind one pseudonym
 contract ApiResolver is Ownable {
     bytes4 private constant TEXT = 0x59d1d43c; // text(bytes32,string)
     bytes4 private constant ADDR = 0x3b3b57de; // addr(bytes32)
@@ -34,9 +37,16 @@ contract ApiResolver is Ownable {
     bytes32 private constant PRICE = keccak256("price");
     bytes32 private constant AGENTS = keccak256("agents");
     bytes32 private constant REP = keccak256("rep");
+    bytes32 private constant BURNERS = keccak256("burners");
+    bytes32 private constant ANON = keccak256("anon");
 
     /// keccak256 of the DNS-encoded parent name, so one deployment serves exactly one parent.
     bytes32 public immutable parentHash;
+    BurnerRegistry public immutable burners;
+
+    /// Calls and volume of agent wallets that were removed: the record outlives the wallet.
+    uint256 public retiredCalls;
+    uint256 public retiredVolume;
 
     struct Feed {
         address pool;
@@ -65,8 +75,9 @@ contract ApiResolver is Ownable {
     error ZeroAccount();
     error LabelTaken();
 
-    constructor(bytes memory parentDnsName, address owner_) Ownable(owner_) {
+    constructor(bytes memory parentDnsName, address owner_, BurnerRegistry burners_) Ownable(owner_) {
         parentHash = keccak256(parentDnsName);
+        burners = burners_;
     }
 
     // ---- Owner: what the API serves
@@ -130,7 +141,12 @@ contract ApiResolver is Ownable {
     /// After this the agent's name stops resolving: that is how an agent is switched off.
     function removeAgent(string calldata label) external onlyOwner {
         bytes32 id = keccak256(bytes(label));
-        if (agents[id].account == address(0)) return;
+        address account = agents[id].account;
+        if (account == address(0)) return;
+        if (account.code.length > 0) {
+            retiredCalls += AgentAccount(payable(account)).calls();
+            retiredVolume += AgentAccount(payable(account)).volume();
+        }
         delete agents[id];
         uint256 n = agentLabels.length;
         for (uint256 i = 0; i < n; i++) {
@@ -193,7 +209,9 @@ contract ApiResolver is Ownable {
     // ---- Answers
 
     function _addr(bytes32 route, bytes32 leaf) private view returns (address) {
-        return route == AGENTS ? agents[leaf].account : address(0);
+        if (route == AGENTS) return agents[leaf].account;
+        if (route == BURNERS && leaf != 0) return burners.accountOf(leaf);
+        return address(0);
     }
 
     function _text(bytes32 route, bytes32 leaf, string memory key) private view returns (string memory) {
@@ -201,7 +219,7 @@ contract ApiResolver is Ownable {
 
         if (route == 0) {
             if (k == keccak256("description")) return "An API served by an ENS resolver. Every endpoint is a subname.";
-            if (k == keccak256("endpoints")) return "price,agents,rep";
+            if (k == keccak256("endpoints")) return "price,agents,rep,burners,anon";
             return "";
         }
         if (route == PRICE) {
@@ -220,22 +238,13 @@ contract ApiResolver is Ownable {
             if (a.account == address(0)) return "";
             if (k == keccak256("agent-endpoint[mcp]")) return a.endpoint;
             if (k == keccak256("agent-context")) return a.context;
-            if (k == keccak256("account")) return Strings.toHexString(a.account);
-            if (k == keccak256("balance")) return Strings.toString(a.account.balance);
-            if (a.account.code.length == 0) return ""; // a plain address has no limits to report
-            AgentAccount acct = AgentAccount(payable(a.account));
-            if (k == keccak256("limit-per-call")) return Strings.toString(acct.maxPerCall());
-            if (k == keccak256("limit-per-day")) return Strings.toString(acct.maxPerDay());
-            if (k == keccak256("spent-today")) return Strings.toString(acct.spentToday());
-            if (k == keccak256("calls")) return Strings.toString(acct.calls());
-            if (k == keccak256("restricted")) return acct.restricted() ? "true" : "false";
-            return "";
+            return _walletText(a.account, k);
         }
         if (route == REP && leaf == 0) {
             if (k == keccak256("agents")) return Strings.toString(agentLabels.length);
             bool wantCalls = k == keccak256("calls");
             if (!wantCalls && k != keccak256("volume")) return "";
-            uint256 total;
+            uint256 total = wantCalls ? retiredCalls : retiredVolume;
             for (uint256 i = 0; i < agentLabels.length; i++) {
                 address account = agents[keccak256(bytes(agentLabels[i]))].account;
                 if (account.code.length == 0) continue;
@@ -243,6 +252,40 @@ contract ApiResolver is Ownable {
             }
             return Strings.toString(total);
         }
+        if (route == BURNERS) {
+            if (leaf == 0) {
+                if (k == keccak256("list")) return burners.list();
+                if (k == keccak256("members")) return Strings.toString(burners.members());
+                return "";
+            }
+            address account = burners.accountOf(leaf);
+            if (account == address(0)) return "";
+            if (k == keccak256("pseudonym")) return burners.pseudonymLabel(burners.pseudonymOf(leaf));
+            return _walletText(account, k);
+        }
+        if (route == ANON && leaf != 0) {
+            uint256 pseudonym = burners.pseudonymByLabel(leaf);
+            if (pseudonym == 0) return "";
+            (uint256 walletCount, uint256 calls, uint256 volume) = burners.record(pseudonym);
+            if (k == keccak256("wallets")) return Strings.toString(walletCount);
+            if (k == keccak256("calls")) return Strings.toString(calls);
+            if (k == keccak256("volume")) return Strings.toString(volume);
+            return "";
+        }
+        return "";
+    }
+
+    /// Live numbers of a wallet, shared by named agents and burners.
+    function _walletText(address account, bytes32 k) private view returns (string memory) {
+        if (k == keccak256("account")) return Strings.toHexString(account);
+        if (k == keccak256("balance")) return Strings.toString(account.balance);
+        if (account.code.length == 0) return ""; // a plain address has no limits to report
+        AgentAccount acct = AgentAccount(payable(account));
+        if (k == keccak256("limit-per-call")) return Strings.toString(acct.maxPerCall());
+        if (k == keccak256("limit-per-day")) return Strings.toString(acct.maxPerDay());
+        if (k == keccak256("spent-today")) return Strings.toString(acct.spentToday());
+        if (k == keccak256("calls")) return Strings.toString(acct.calls());
+        if (k == keccak256("restricted")) return acct.restricted() ? "true" : "false";
         return "";
     }
 

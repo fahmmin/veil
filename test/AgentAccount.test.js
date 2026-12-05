@@ -29,7 +29,7 @@ describe("AgentAccount", () => {
   beforeEach(async () => {
     [owner, agent, stranger] = await hre.viem.getWalletClients();
     pub = await hre.viem.getPublicClient();
-    resolver = await hre.viem.deployContract("ApiResolver", [toHex(packetToBytes(PARENT)), owner.account.address]);
+    resolver = await hre.viem.deployContract("ApiResolver", [toHex(packetToBytes(PARENT)), owner.account.address, "0x0000000000000000000000000000000000000000"]);
     target = await hre.viem.deployContract("TestTarget");
     other = await hre.viem.deployContract("TestTarget");
     account = await create("trade", [target.address]);
@@ -100,5 +100,13 @@ describe("AgentAccount", () => {
     expect(await text(`rep.${PARENT}`, "agents")).to.equal("2");
     expect(await text(`rep.${PARENT}`, "calls")).to.equal("3");
     expect(await text(`rep.${PARENT}`, "volume")).to.equal(parseEther("0.2").toString());
+  });
+
+  it("keeps a removed wallet's record under the name", async () => {
+    await asAgent.write.execute([target.address, parseEther("0.1"), pay]);
+    await resolver.write.removeAgent(["trade"]);
+    expect(await text(`rep.${PARENT}`, "agents")).to.equal("0");
+    expect(await text(`rep.${PARENT}`, "calls")).to.equal("1");
+    expect(await text(`rep.${PARENT}`, "volume")).to.equal(parseEther("0.1").toString());
   });
 });
