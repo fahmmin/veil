@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+/// Test-only stand-ins for a Uniswap v3 pool and its tokens. Never deployed to a live network.
+contract TestToken {
+    uint8 public immutable decimals;
+
+    constructor(uint8 decimals_) {
+        decimals = decimals_;
+    }
+}
+
+contract TestPool {
+    address public immutable token0;
+    address public immutable token1;
+    uint160 public sqrtPriceX96;
+
+    constructor(address token0_, address token1_, uint160 sqrtPriceX96_) {
+        token0 = token0_;
+        token1 = token1_;
+        sqrtPriceX96 = sqrtPriceX96_;
+    }
+
+    function setSqrtPriceX96(uint160 value) external {
+        sqrtPriceX96 = value;
+    }
+
+    function slot0() external view returns (uint160, int24, uint16, uint16, uint16, uint8, bool) {
+        return (sqrtPriceX96, 0, 0, 0, 0, 0, true);
+    }
+}
