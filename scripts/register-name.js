@@ -24,7 +24,8 @@ const usdcAbi = parseAbi(["function mint(address to, uint256 amount)", "function
   const pub = await hre.viem.getPublicClient();
   const me = owner.account.address;
   const send = async (address, abi, functionName, args) => {
-    const { request } = await pub.simulateContract({ account: owner.account, address, abi, functionName, args }); // fails here, before gas is spent
+    const request = { account: owner.account, address, abi, functionName, args };
+    await pub.estimateContractGas(request); // a call that would revert fails here, before gas is spent
     const receipt = await pub.waitForTransactionReceipt({ hash: await owner.writeContract(request), confirmations: 2 });
     if (receipt.status !== "success") throw new Error(`${functionName} reverted`);
     console.log(functionName, receipt.transactionHash);

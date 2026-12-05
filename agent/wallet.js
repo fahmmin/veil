@@ -42,7 +42,7 @@ function agentWallet({ agentName, key, rpcUrl, record = false }) {
     const request = { account: signer.account, address, abi: accountAbi, functionName: "execute", args: [target, value, data] };
     let refused;
     try {
-      await pub.simulateContract(request);
+      await pub.estimateContractGas(request); // dry run: a refusal shows up here
     } catch (e) {
       refused = e.cause?.data?.errorName || e.shortMessage;
       if (!record) return { ok: false, refused };
