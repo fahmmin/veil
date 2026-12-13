@@ -1,4 +1,4 @@
-// A one-minute silent cut for social posts: the same clips as the demo video, with captions on screen and no narration.
+// A one-minute silent cut for social posts: the same clips as the demo video, with captions on screen, music and no narration.
 //   node video/x.js      → video/out/veil-x.mp4   (run node video/build.js first)
 const { execFileSync } = require("child_process");
 const fs = require("fs"), path = require("path"), assert = require("assert");
@@ -42,8 +42,9 @@ Style: S,Arial,58,&H00111313,&H0042F5C8,&H0042F5C8,1,3,16,0,2,160,160,70
 Format: Layer, Start, End, Style, Text
 ${lines.join("\n")}
 `);
-// A silent sound track: some players refuse a file with no audio.
-ff([...shots.flatMap(([clip]) => ["-i", clip + ".mp4"]), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex", graph, "-map", "[v]", "-map", `${shots.length}:a`, "-t", String(clock),
-  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-r", "30", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "veil-x.mp4"]);
+// The music is made by music.py to the exact length of the cut.
+execFileSync("python", [path.join(__dirname, "music.py"), String(clock)], { stdio: "inherit" });
+ff([...shots.flatMap(([clip]) => ["-i", clip + ".mp4"]), "-i", "bed.wav", "-filter_complex", graph + `;[${shots.length}:a]loudnorm=I=-17:TP=-2:LRA=7[a]`, "-map", "[v]", "-map", "[a]", "-t", String(clock),
+  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-r", "30", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "veil-x.mp4"]);
 console.log("veil-x.mp4:", clock.toFixed(1), "s");
 assert.ok(clock <= 140, "X allows 2 minutes 20 seconds on a free account");
